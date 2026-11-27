@@ -162,7 +162,7 @@ class CheckoutTests(TestCase):
 
     def test_failure_rolls_back_order_and_keeps_cart(self):
         from unittest.mock import patch
-        with patch("menu.views.OrderItem.objects.bulk_create", side_effect=RuntimeError("test")):
+        with patch("menu.persistence.OrderItem.objects.bulk_create", side_effect=RuntimeError("test")):
             with self.assertRaises(RuntimeError):
                 self.submit()
         self.assertEqual(Order.objects.count(), 0)

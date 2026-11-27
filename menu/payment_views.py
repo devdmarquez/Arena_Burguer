@@ -1,14 +1,14 @@
 import json
 
 from django.conf import settings
-from django.http import HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from .mercadopago import PaymentError, start_payment, sync_payment, verify_signature
-from .models import Order, PaymentAttempt
+from . import payment_service
 
 
 def owns_order(request, order):
@@ -20,7 +20,9 @@ def owns_order(request, order):
 @never_cache
 @require_POST
 def start(request, token):
-    order = get_object_or_404(Order, checkout_token=token)
+    order = payment_service.find_checkout_order(token)
+    if order is None:
+        raise Http404
     if not owns_order(request, order):
         return JsonResponse({"error": "Este pedido no pertenece a tu sesión."}, status=403)
     try:
@@ -33,7 +35,9 @@ def start(request, token):
 @never_cache
 @require_GET
 def returned(request, attempt_id):
-    attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), pk=attempt_id)
+    attempt = payment_service.find_checkout_attempt(attempt_id)
+    if attempt is None:
+        raise Http404
     if not owns_order(request, attempt.order):
         return HttpResponse("No tenés acceso a este pedido desde esta sesión.", status=403)
     # Los parámetros de la URL del comprador nunca prueban que hubo un pago.
@@ -43,7 +47,9 @@ def returned(request, attempt_id):
 @never_cache
 @require_POST
 def refresh(request, attempt_id):
-    attempt = get_object_or_404(PaymentAttempt.objects.select_related("order"), pk=attempt_id)
+    attempt = payment_service.find_checkout_attempt(attempt_id)
+    if attempt is None:
+        raise Http404
     if not owns_order(request, attempt.order):
         return HttpResponse(status=403)
     error = ""
@@ -51,8 +57,8 @@ def refresh(request, attempt_id):
         attempt = sync_payment(attempt)
     except PaymentError as exc:
         error = str(exc)
-    attempt.order.refresh_from_db()
-    return render(request, "menu/payment_return.html", {"attempt": attempt, "order": attempt.order, "error": error})
+    order = payment_service.reload_payment_order(attempt)
+    return render(request, "menu/payment_return.html", {"attempt": attempt, "order": order, "error": error})
 
 
 @csrf_exempt
@@ -72,12 +78,9 @@ def webhook(request):
             return HttpResponse(status=400)
     except (ValueError, AttributeError):
         return HttpResponse(status=400)
-    attempt = PaymentAttempt.objects.filter(provider_order_id__iexact=request.GET["data.id"]).first()
-    if not attempt:
-        return HttpResponse(status=200)
     try:
-        sync_payment(attempt)
+        payment_service.sync_notification(request.GET["data.id"])
     except PaymentError:
-        # Un fallo transitorio debe provocar un reintento del proveedor.
+        # A temporary failure should let Mercado Pago retry.
         return HttpResponse(status=503)
     return HttpResponse(status=200)

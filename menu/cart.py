@@ -1,5 +1,8 @@
 """Carrito en sesión. Los precios siempre se consultan en la base."""
-from .models import Aderezo, Burger, Extra, Product
+from uuid import uuid4
+
+from . import persistence
+from .models import Aderezo, Extra
 
 
 class CartError(ValueError):
@@ -15,7 +18,7 @@ def quantity(value):
 def selection(model, ids):
     if not isinstance(ids, list) or any(type(pk) is not int for pk in ids):
         raise CartError("La selección no es válida.")
-    objects = list(model.objects.filter(pk__in=ids, available=True).order_by("pk"))
+    objects = persistence.available_selection(model, ids)
     if len(objects) != len(set(ids)):
         raise CartError("Un aderezo o extra ya no está disponible. Revisá tu selección.")
     return objects
@@ -25,7 +28,7 @@ def normalize(data):
     if data.get("product_type") == "product":
         if type(data.get("product_id")) is not int:
             raise CartError("Elegí un producto válido.")
-        product = Product.objects.filter(pk=data["product_id"], available=True, price__gt=0).first()
+        product = persistence.available_product(data["product_id"])
         if product is None:
             raise CartError("Este producto ya no está disponible o no tiene precio.")
         if data.get("aderezos") or data.get("extras"):
@@ -36,7 +39,7 @@ def normalize(data):
         raise CartError("El tipo de producto no es válido.")
     if type(data.get("burger_id")) is not int:
         raise CartError("Elegí una hamburguesa válida.")
-    burger = Burger.objects.filter(pk=data["burger_id"], available=True).first()
+    burger = persistence.available_burger(data["burger_id"])
     if burger is None:
         raise CartError("Esta hamburguesa ya no está disponible.")
     aderezos = selection(Aderezo, data.get("aderezos", []))
@@ -63,16 +66,16 @@ def summary(session):
                           "error": str(exc), "name": "Producto no disponible"})
             continue
         is_product = data.get("product_type") == "product"
-        burger = Product.objects.get(pk=data["product_id"]) if is_product else Burger.objects.get(pk=data["burger_id"])
-        extras = list(Extra.objects.filter(pk__in=data["extras"]).order_by("pk"))
+        burger = persistence.cart_item(data)
+        extras = persistence.cart_extras(data["extras"])
         price = burger.sale_price + sum(e.sale_price for e in extras)
         items.append({**data, "product_type": "product" if is_product else "burger", "id": key, "available": True, "name": burger.name,
-                      "aderezo_names": list(Aderezo.objects.filter(pk__in=data["aderezos"]).order_by("pk").values_list("name", flat=True)),
+                      "aderezo_names": persistence.aderezo_names(data["aderezos"]),
                       "extra_names": [e.name for e in extras],
                       "extra_details": [{"name": e.name, "price": e.sale_price} for e in extras],
                       "unit_price": price, "subtotal": price * data["qty"]})
     included = [item["product_id"] for item in items if item.get("product_type") == "product"]
-    suggestions = Product.objects.filter(available=True, price__gt=0, suggested=True).exclude(pk__in=included)[:3]
+    suggestions = persistence.suggested_products(included)
     return {"items": items, "checkout_token": session.get("checkout_token"),
             "suggestions": [{"id": p.pk, "name": p.name, "description": p.description,
                              "category": p.get_category_display(), "price": p.sale_price,
@@ -81,3 +84,28 @@ def summary(session):
             "count": sum(i["qty"] for i in items),
             "total": sum(i.get("subtotal", 0) for i in items),
             "can_continue": bool(items) and all(i["available"] for i in items)}
+
+
+def update_cart(session, data):
+    items = dict(session.get("cart", {}))
+    action = data.get("action")
+    if action == "add":
+        item = normalize(data)
+        if len(items) >= 50:
+            raise CartError("El carrito admite hasta 50 renglones.")
+        items[uuid4().hex] = item
+    elif action in ("quantity", "remove"):
+        key = data.get("id")
+        if not isinstance(key, str) or key not in items:
+            raise CartError("El producto ya no está en el carrito.")
+        if action == "remove":
+            del items[key]
+        else:
+            items[key] = normalize({**items[key], "qty": quantity(data.get("qty"))})
+    elif action == "clear":
+        items = {}
+    else:
+        raise CartError("La acción no es válida.")
+    session["cart"] = items
+    session["checkout_token"] = str(uuid4())
+    return summary(session)

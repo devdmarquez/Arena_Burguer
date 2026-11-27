@@ -1,0 +1,113 @@
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+
+from .models import AboutPhoto, Aderezo, Burger, Extra, Order, OrderItem, Product
+
+
+def burgers():
+    return Burger.objects.filter(available=True)
+
+
+def aderezos():
+    return Aderezo.objects.filter(available=True)
+
+
+def extras():
+    return Extra.objects.filter(available=True)
+
+
+def products():
+    return Product.objects.filter(available=True, price__gt=0)
+
+
+def about_photos():
+    return AboutPhoto.objects.filter(active=True)[:6]
+
+
+def available_selection(model, ids):
+    return list(model.objects.filter(pk__in=ids, available=True).order_by("pk"))
+
+
+def available_burger(pk):
+    return burgers().filter(pk=pk).first()
+
+
+def available_product(pk):
+    return products().filter(pk=pk).first()
+
+
+def cart_item(data):
+    if data.get("product_type") == "product":
+        return Product.objects.get(pk=data["product_id"])
+    return Burger.objects.get(pk=data["burger_id"])
+
+
+def cart_extras(ids):
+    return list(Extra.objects.filter(pk__in=ids).order_by("pk"))
+
+
+def aderezo_names(ids):
+    return list(Aderezo.objects.filter(pk__in=ids).order_by("pk").values_list("name", flat=True))
+
+
+def suggested_products(included):
+    return products().filter(suggested=True).exclude(pk__in=included)[:3]
+
+
+def find_order(token):
+    return Order.objects.filter(checkout_token=token).first()
+
+
+def lock_catalog():
+    # Preserve the lock order while the service computes and saves the total.
+    for model in (Burger, Extra, Aderezo, Product):
+        list(model.objects.select_for_update().order_by("pk"))
+
+
+def save_order(token, customer, fee, total, items):
+    order, created = Order.objects.get_or_create(checkout_token=token, defaults={
+        "customer_name": customer["name"], "phone": customer["phone"],
+        "fulfillment": customer["fulfillment"], "address": customer["address"],
+        "locality": customer["locality"], "reference": customer["reference"], "products_total": total,
+        "delivery_fee": fee, "total": total + fee,
+    })
+    if created:
+        OrderItem.objects.bulk_create([OrderItem(
+            order=order, burger_id=item["burger_id"], product_id=item.get("product_id"), product_name=item["name"],
+            quantity=item["qty"], unit_price=item["unit_price"], subtotal=item["subtotal"],
+            aderezos=item["aderezo_names"], extras=item["extra_details"], notes=item["notes"],
+        ) for item in items])
+    return order
+
+
+def owner_order_page(status, query, fulfillment, page_number):
+    orders_qs = Order.objects.prefetch_related("items", "payment_attempts").order_by("-created_at", "-pk")
+    if fulfillment:
+        orders_qs = orders_qs.filter(fulfillment=fulfillment)
+    if query:
+        search = Q(customer_name__icontains=query) | Q(phone__icontains=query)
+        if query.isascii() and query.isdigit() and len(query) < 19:
+            search |= Q(pk=int(query))
+        orders_qs = orders_qs.filter(search)
+    counts = dict(orders_qs.values("status").annotate(count=Count("id")).values_list("status", "count"))
+    if status:
+        orders_qs = orders_qs.filter(status=status)
+    page = Paginator(orders_qs, 36).get_page(page_number)
+    return page, counts
+
+
+def latest_attempt(order):
+    return next(iter(order.payment_attempts.all()), None)
+
+
+def has_payment_attempts(order):
+    return order.payment_attempts.exists()
+
+
+def lock_order(pk):
+    return Order.objects.select_for_update().get(pk=pk)
+
+
+def save_preparation_status(order, status):
+    order.status = status
+    order.save(update_fields=["status"])

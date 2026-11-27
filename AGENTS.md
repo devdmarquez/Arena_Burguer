@@ -1,5 +1,9 @@
 # Arena Burger
 
+## Diseño frontend
+
+Para tareas de diseño o implementación de interfaces de Arena Burger, leé y aplicá la skill Frontend Design de Anthropic en `.agents/skills/frontend-design/SKILL.md`. Conservá la identidad visual y los recorridos existentes salvo que el pedido indique cambiarlos.
+
 ## Separación de responsabilidades
 
 - **Vistas de Django:** reciben la solicitud HTTP, validan su formato, verifican permisos, llaman a la lógica de negocio y devuelven la respuesta.

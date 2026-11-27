@@ -14,7 +14,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils.dateparse import parse_datetime
 
-from .models import Order, PaymentAttempt
+from . import payment_persistence, persistence
 
 
 class PaymentError(ValueError):
@@ -71,28 +71,27 @@ def validate_resource(resource, attempt):
 def start_payment(order):
     check_config()
     with transaction.atomic():
-        locked = Order.objects.select_for_update().get(pk=order.pk)
+        locked = persistence.lock_order(order.pk)
         if locked.status == "cancelled" or locked.payment_status in ("paid", "refunded", "review"):
             raise PaymentError("Este pedido no admite un nuevo pago.")
         if locked.total is None or locked.total < 1:
             raise PaymentError("El pedido todavía no tiene un total definitivo.")
-        latest = locked.payment_attempts.first()
+        latest = payment_persistence.latest_attempt(locked)
         if latest and latest.environment != settings.MP_ENVIRONMENT:
             raise PaymentError("Este pedido pertenece a otro entorno de pagos. Creá un pedido nuevo.")
         if latest and latest.status in ("created", "pending"):
             attempt = latest
         else:
-            attempt = PaymentAttempt.objects.create(order=locked, amount=locked.total, environment=settings.MP_ENVIRONMENT)
-            locked.payment_status = "pending"
-            locked.save(update_fields=["payment_status"])
+            attempt = payment_persistence.create_attempt(locked, settings.MP_ENVIRONMENT)
+            payment_persistence.save_order_payment_status(locked, "pending")
     # El intento ya quedó guardado. Un timeout reutiliza la misma clave, sin crear otro cobro.
     with transaction.atomic():
-        attempt = PaymentAttempt.objects.select_for_update().select_related("order").get(pk=attempt.pk)
+        attempt = payment_persistence.lock_attempt_with_order(attempt.pk)
         if attempt.checkout_url:
             return attempt
         return_url = settings.MP_PUBLIC_BASE_URL + reverse("payment_return", args=[attempt.pk])
         items = [{"title": item.product_name, "quantity": item.quantity, "unit_price": f"{item.unit_price:.2f}"}
-                 for item in attempt.order.items.all()]
+                 for item in payment_persistence.order_items(attempt.order)]
         if attempt.order.delivery_fee:
             items.append({"title": "Envío", "quantity": 1, "unit_price": f"{attempt.order.delivery_fee:.2f}"})
         if sum(Decimal(item["unit_price"]) * item["quantity"] for item in items) != attempt.amount:
@@ -113,10 +112,7 @@ def start_payment(order):
             raise PaymentError("Mercado Pago no devolvió un enlace de pago válido.")
         if (settings.MP_ENVIRONMENT == "test") != provider_id.startswith("ORDTST"):
             raise PaymentError("El recurso recibido no corresponde al entorno de pagos configurado.")
-        attempt.provider_order_id = provider_id
-        attempt.checkout_url = link
-        attempt.status = "pending"
-        attempt.save(update_fields=["provider_order_id", "checkout_url", "status", "updated_at"])
+        payment_persistence.save_checkout(attempt, provider_id, link, status="pending")
         return attempt
 
 
@@ -163,24 +159,23 @@ def sync_payment(attempt):
     else:
         next_status = "review"
     with transaction.atomic():
-        order = Order.objects.select_for_update().get(pk=attempt.order_id)
-        current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk)
+        order = persistence.lock_order(attempt.order_id)
+        current = payment_persistence.lock_attempt(attempt.pk)
         if current.provider_updated_at and updated <= current.provider_updated_at:
             return current
-        current.status, current.provider_status, current.provider_updated_at = next_status, str(status), updated
-        current.save(update_fields=["status", "provider_status", "provider_updated_at", "updated_at"])
-        states = list(order.payment_attempts.values_list("status", flat=True))
+        payment_persistence.save_attempt_status(current, next_status, str(status), updated)
+        states = payment_persistence.attempt_statuses(order)
         if states.count("paid") > 1 or ("paid" in states and "refunded" in states):
-            order.payment_status = "review"
+            payment_status = "review"
         elif "paid" in states:
-            order.payment_status = "paid"
+            payment_status = "paid"
         elif "review" in states:
-            order.payment_status = "review"
+            payment_status = "review"
         elif "refunded" in states:
-            order.payment_status = "refunded"
+            payment_status = "refunded"
         elif any(state in ("pending", "created") for state in states):
-            order.payment_status = "pending"
+            payment_status = "pending"
         else:
-            order.payment_status = next_status
-        order.save(update_fields=["payment_status"])
+            payment_status = next_status
+        payment_persistence.save_order_payment_status(order, payment_status)
         return current

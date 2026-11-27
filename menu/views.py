@@ -6,23 +6,24 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 import json
 from hashlib import sha256
 from uuid import uuid4
-from django.db import transaction
 from django.urls import reverse
 from .forms import CheckoutForm
 
-from .cart import CartError, normalize, quantity, summary
+from .cart import CartError, summary, update_cart
+from .orders import CheckoutError, place_order, resolve_checkout
+from . import persistence
 
-from .models import Aderezo, Burger, Extra, Product, Order, OrderItem, AboutPhoto
+from .models import Product
 
 
 @ensure_csrf_cookie
 def index(request):
     if not request.session.get("checkout_token"):
         request.session["checkout_token"] = str(uuid4())
-    burgers = Burger.objects.filter(available=True)
-    aderezos = Aderezo.objects.filter(available=True)
-    extras = Extra.objects.filter(available=True)
-    products = Product.objects.filter(available=True, price__gt=0)
+    burgers = persistence.burgers()
+    aderezos = persistence.aderezos()
+    extras = persistence.extras()
+    products = persistence.products()
     product_groups = [
         {"id": "papas", "label": "Papas", "title": "Papas y acompañamientos",
          "description": "Algo más para compartir o sumar a tu hamburguesa.",
@@ -61,7 +62,7 @@ def index(request):
 def about(request):
     motion = settings.BASE_DIR / "menu" / "static" / "menu" / "motion.css"
     return render(request, "menu/about.html", {
-        "about_photos": AboutPhoto.objects.filter(active=True)[:6],
+        "about_photos": persistence.about_photos(),
         "whatsapp_number": settings.WHATSAPP_NUMBER,
         "store_address": settings.STORE_ADDRESS,
         "app_version": sha256(motion.read_bytes()).hexdigest()[:12],
@@ -76,28 +77,7 @@ def cart(request):
         data = json.loads(request.body)
         if not isinstance(data, dict):
             raise CartError("El pedido no es válido.")
-        items = dict(request.session.get("cart", {}))
-        action = data.get("action")
-        if action == "add":
-            item = normalize(data)
-            if len(items) >= 50:
-                raise CartError("El carrito admite hasta 50 renglones.")
-            items[uuid4().hex] = item
-        elif action in ("quantity", "remove"):
-            key = data.get("id")
-            if not isinstance(key, str) or key not in items:
-                raise CartError("El producto ya no está en el carrito.")
-            if action == "remove":
-                del items[key]
-            else:
-                items[key] = normalize({**items[key], "qty": quantity(data.get("qty"))})
-        elif action == "clear":
-            items = {}
-        else:
-            raise CartError("La acción no es válida.")
-        request.session["cart"] = items
-        request.session["checkout_token"] = str(uuid4())
-        return JsonResponse(summary(request.session))
+        return JsonResponse(update_cart(request.session, data))
     except (CartError, ValueError, UnicodeDecodeError) as exc:
         return JsonResponse({"error": str(exc)}, status=400)
 
@@ -123,42 +103,14 @@ def checkout(request):
         return JsonResponse({"error": "Los datos no son válidos."}, status=400)
     if not isinstance(data, dict):
         return JsonResponse({"error": "Los datos no son válidos."}, status=400)
-    token = data.get("checkout_token")
-    allowed = [request.session.get("checkout_token"), request.session.get("last_order_token")]
-    if not isinstance(token, str) or not token or token not in allowed:
-        return JsonResponse({"error": "El carrito cambió. Volvé a revisarlo."}, status=409)
-    existing = Order.objects.filter(checkout_token=token).first()
-    if existing:
-        return order_response(existing)
-    form = CheckoutForm(data)
-    if not form.is_valid():
-        return JsonResponse({"error": "Revisá los datos del pedido.", "fields": form.errors}, status=400)
-    customer = form.cleaned_data
-    fee = settings.DELIVERY_FIXED_FEE if customer["fulfillment"] == Order.Fulfillment.DELIVERY else 0
-    with transaction.atomic():
-        # Mantener precios y disponibilidad estables durante la creación.
-        list(Burger.objects.select_for_update().order_by("pk"))
-        list(Extra.objects.select_for_update().order_by("pk"))
-        list(Aderezo.objects.select_for_update().order_by("pk"))
-        list(Product.objects.select_for_update().order_by("pk"))
-        current = summary(request.session)
-        if not current["can_continue"]:
-            return JsonResponse({"error": "El carrito está vacío o tiene productos no disponibles."}, status=409)
-        if type(data.get("products_total")) is not int or data["products_total"] != current["total"]:
-            return JsonResponse({"error": "Los precios cambiaron. Volvé al carrito para revisar el total."}, status=409)
-        order, created = Order.objects.get_or_create(checkout_token=token, defaults={
-            "customer_name": customer["name"], "phone": customer["phone"],
-            "fulfillment": customer["fulfillment"], "address": customer["address"],
-            "locality": customer["locality"], "reference": customer["reference"], "products_total": current["total"],
-            "delivery_fee": fee, "total": current["total"] + fee,
-        })
-        if created:
-            OrderItem.objects.bulk_create([OrderItem(
-                order=order, burger_id=item["burger_id"], product_id=item.get("product_id"), product_name=item["name"],
-                quantity=item["qty"], unit_price=item["unit_price"], subtotal=item["subtotal"],
-                aderezos=item["aderezo_names"], extras=item["extra_details"], notes=item["notes"],
-            ) for item in current["items"]])
-    request.session["cart"] = {}
-    request.session["last_order_token"] = token
-    request.session["checkout_token"] = str(uuid4())
+    try:
+        token, existing = resolve_checkout(request.session, data)
+        if existing:
+            return order_response(existing)
+        form = CheckoutForm(data)
+        if not form.is_valid():
+            return JsonResponse({"error": "Revisá los datos del pedido.", "fields": form.errors}, status=400)
+        order = place_order(request.session, token, form.cleaned_data, data.get('products_total'))
+    except CheckoutError as exc:
+        return JsonResponse({"error": str(exc)}, status=409)
     return order_response(order)
