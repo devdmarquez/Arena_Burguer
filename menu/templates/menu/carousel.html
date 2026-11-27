@@ -1,0 +1,37 @@
+{% load static %}
+<section id="inicio" class="arena-hero" aria-label="Destacados de Arena Burger" aria-roledescription="carrusel">
+  <div class="arena-slides">
+    <div class="arena-slide" data-arena-slide>
+      <img src="{% static 'menu/burgers/gladiador.jpeg' %}" alt="" fetchpriority="high" decoding="async">
+      <div class="arena-slide-copy">
+        <h1>Arena Burger</h1>
+        <p>Hamburguesas a la parrilla en Ingeniero Adolfo Sourdeaux.</p>
+        <a class="arena-cta" href="#menu">Ver menú</a>
+      </div>
+    </div>
+    {% for burger in carousel_burgers %}
+    <div class="arena-slide" data-arena-slide hidden>
+      {% if burger.photo %}<img src="{{ burger.photo.url }}" alt="" loading="lazy" decoding="async">{% else %}<img src="{% static 'menu/logo.jpeg' %}" alt="" loading="lazy" decoding="async">{% endif %}
+      <div class="arena-slide-copy">
+        <h2>{{ burger.name }}</h2>
+        <p>{% if burger.has_discount %}{{ burger.discount_percent }}% de descuento · <del>${{ burger.price }}</del> {% endif %}<strong>${{ burger.sale_price }}</strong></p>
+        <button type="button" class="arena-cta" data-burger="{{ burger.pk }}">Personalizar</button>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="arena-slide arena-slide-team" data-arena-slide hidden>
+      {% if team_photo %}<img src="{{ team_photo.photo.url }}" alt="" loading="lazy" decoding="async">{% else %}<img src="{% static 'menu/logo.jpeg' %}" alt="" loading="lazy" decoding="async">{% endif %}
+      <div class="arena-slide-copy">
+        <h2>Detrás de Arena</h2>
+        <p>Conocé a quienes se ponen la camiseta.</p>
+        <a class="arena-cta" href="{% url 'about' %}">Nosotros</a>
+      </div>
+    </div>
+  </div>
+  <div class="arena-controls" hidden>
+    <button type="button" data-arena-prev aria-label="Foto anterior">←</button>
+    <div class="arena-indicators"><span class="sr-only" data-arena-position aria-live="off"></span><span data-arena-dots aria-hidden="true"></span></div>
+    <button type="button" data-arena-next aria-label="Foto siguiente">→</button>
+    <button type="button" data-arena-pause aria-label="Pausar carrusel" title="Pausar carrusel"><span aria-hidden="true"></span></button>
+  </div>
+</section>

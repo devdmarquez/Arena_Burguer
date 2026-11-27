@@ -1,0 +1,35 @@
+<main id="menu" class="arena-menu">
+  <div class="arena-menu-header">
+    <h2 class="arena-menu-title">La carta</h2>
+    <nav class="arena-category-nav" aria-label="Categorías del menú">
+      <a href="#hamburguesas">Hamburguesas</a>
+      {% for group in product_groups %}<a href="#{{ group.id }}">{{ group.label }}</a>{% endfor %}
+    </nav>
+  </div>
+
+  <section id="hamburguesas" class="arena-category" aria-labelledby="heading-hamburguesas">
+    <h3 id="heading-hamburguesas">Hamburguesas</h3>
+    <div class="arena-burger-grid">
+      {% for burger in burgers %}
+        {% include 'menu/catalog_item.html' with item=burger customizable=True only %}
+      {% empty %}
+        <p class="arena-item-description">Por ahora no hay hamburguesas disponibles.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if product_groups %}
+  <div class="arena-side-groups">
+    {% for group in product_groups %}
+      <section id="{{ group.id }}" class="arena-category" aria-labelledby="heading-{{ group.id }}">
+        <h3 id="heading-{{ group.id }}">{{ group.title }}</h3>
+        <div class="arena-side-list">
+          {% for product in group.items %}
+            {% include 'menu/catalog_item.html' with item=product customizable=False only %}
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+</main>

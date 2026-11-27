@@ -19,8 +19,10 @@ class PricingAdmin(admin.ModelAdmin):
 
 @admin.register(Burger)
 class BurgerAdmin(PricingAdmin):
-    list_display = ("name", "photo_preview", "price", "discount_active", "discount_percent", "final_price", "available", "order")
-    list_editable = ("price", "discount_active", "discount_percent", "available", "order")
+    list_display = ("name", "photo_preview", "price", "discount_active", "discount_percent", "final_price", "available", "order",
+                    "carousel_enabled", "carousel_offer_only", "carousel_order")
+    list_editable = ("price", "discount_active", "discount_percent", "available", "order",
+                     "carousel_enabled", "carousel_offer_only", "carousel_order")
     readonly_fields = ("photo_preview",)
 
     @admin.display(description="Vista previa")

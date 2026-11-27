@@ -10,6 +10,7 @@ from django.urls import reverse
 from .forms import CheckoutForm
 
 from .cart import CartError, summary, update_cart
+from .carousel import featured_burgers
 from .orders import CheckoutError, place_order, resolve_checkout
 from . import persistence
 
@@ -50,11 +51,16 @@ def index(request):
     }
     script = settings.BASE_DIR / "menu" / "static" / "menu" / "app.js"
     motion = settings.BASE_DIR / "menu" / "static" / "menu" / "motion.css"
-    app_version = sha256(script.read_bytes() + motion.read_bytes()).hexdigest()[:12]
+    storefront = script.parent
+    app_version = sha256(script.read_bytes() + motion.read_bytes()
+                         + (storefront / 'storefront.css').read_bytes()
+                         + (storefront / 'carousel.js').read_bytes()).hexdigest()[:12]
     return render(request, "menu/index.html", {
         "burgers": burgers, "products": products, "product_groups": product_groups,
         "data": data, "app_version": app_version,
         "whatsapp_number": settings.WHATSAPP_NUMBER,
+        "carousel_burgers": featured_burgers(burgers),
+        "team_photo": next(iter(persistence.about_photos()), None),
     })
 
 

@@ -216,7 +216,7 @@ class BurgerPhotoTests(TestCase):
     def save_admin(self, **overrides):
         return self.client.post(self.url, {
             "name": "Foto prueba", "description": "Prueba", "price": 8000,
-            "order": 0, "discount_percent": 0, "available": "on", "_save": "Guardar", **overrides,
+            "order": 0, "carousel_order": 0, "discount_percent": 0, "available": "on", "_save": "Guardar", **overrides,
         })
 
     def test_upload_through_admin_is_visible_and_survives_rename(self):

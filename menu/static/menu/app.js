@@ -581,7 +581,7 @@
   }
 
   /* ---------- Click en una hamburguesa ---------- */
-  document.querySelectorAll(".burger-card").forEach((card) => {
+  document.querySelectorAll("[data-burger]").forEach((card) => {
     card.addEventListener("click", () => {
       state = {
         burger: DATA.burgers[card.dataset.burger],

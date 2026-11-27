@@ -33,6 +33,11 @@ class DiscountedPrice(models.Model):
 
 
 class Burger(DiscountedPrice):
+    carousel_enabled = models.BooleanField("mostrar en el carrusel", default=False)
+    carousel_offer_only = models.BooleanField("solo con descuento activo", default=False,
+                                              help_text="Oculta la placa cuando termina el descuento.")
+    carousel_order = models.PositiveIntegerField("orden en el carrusel", default=0,
+                                                 help_text="Los números más bajos aparecen primero entre las hamburguesas destacadas.")
     name = models.CharField("nombre", max_length=80)
     description = models.TextField("descripción")
     photo = models.ImageField("foto", upload_to=burger_photo_path, blank=True,

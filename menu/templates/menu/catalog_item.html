@@ -1,0 +1,22 @@
+<article class="arena-card {% if customizable %}burger-card{% else %}product-card{% endif %}">
+  {% if item.photo %}
+    <img class="arena-item-photo" src="{{ item.photo.url }}" alt="" loading="lazy" decoding="async">
+  {% elif customizable %}
+    <div class="arena-item-photo arena-photo-placeholder">Foto próximamente</div>
+  {% endif %}
+  <div class="arena-item-copy">
+    <h4 class="arena-card-title">{{ item.name }}</h4>
+    {% if item.description %}<p class="arena-item-description">{{ item.description }}</p>{% endif %}
+    <div class="arena-item-order">
+      <div class="arena-item-price">
+        {% if item.has_discount %}<span class="arena-item-discount"><del>${{ item.price }}</del> <span>{{ item.discount_percent }}% de descuento</span></span>{% endif %}
+        <strong>${{ item.sale_price }}</strong>
+      </div>
+      {% if customizable %}
+        <button type="button" data-burger="{{ item.pk }}" aria-label="Personalizar {{ item.name }}">Personalizar</button>
+      {% else %}
+        <button type="button" data-product="{{ item.pk }}" aria-label="Agregar {{ item.name }}">Agregar</button>
+      {% endif %}
+    </div>
+  </div>
+</article>
