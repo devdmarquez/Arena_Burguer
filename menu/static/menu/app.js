@@ -525,6 +525,10 @@
             <h4 id="checkout-review-title" tabindex="-1">Revisá tu pedido</h4>
             <p id="checkout-review-customer"></p>
             <p id="checkout-review-delivery"></p>
+            <dl class="checkout-review-amounts">
+              <div><dt>Productos</dt><dd id="checkout-review-products">${money(cart.total)}</dd></div>
+              <div><dt>Envío</dt><dd id="checkout-review-shipping"></dd></div>
+            </dl>
           </section>
           <p id="payment-notice" class="text-sm text-white/60">${DATA.payments_enabled ? "El pago se completa en Mercado Pago." : "El pedido quedará registrado como pendiente de pago."}</p>
           <p id="checkout-error" role="alert" class="text-sm text-orange-400"></p>
@@ -683,7 +687,11 @@
       document.getElementById("shipping-fee").textContent = isDelivery ? (fee == null ? 'A calcular' : money(fee)) : 'Sin costo';
       document.getElementById("checkout-total").textContent = total;
       document.getElementById('mobile-checkout-total').textContent = total;
-      document.getElementById('mobile-shipping-note').textContent = isDelivery ? (quote ? '· envío incluido' : '') : '· retiro sin costo';
+      document.getElementById('checkout-review-shipping').textContent = isDelivery
+        ? (fee == null ? 'A calcular' : money(fee))
+        : 'Sin costo';
+      document.getElementById('mobile-shipping-note').textContent = reviewing ? ''
+        : isDelivery ? (quote ? '· envío incluido' : '') : '· retiro sin costo';
       if (showLocation) requestAnimationFrame(showMap);
       const pay = document.getElementById('pay');
       const requirement = document.getElementById('delivery-required');

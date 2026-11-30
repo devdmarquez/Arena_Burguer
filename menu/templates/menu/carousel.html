@@ -22,7 +22,7 @@
       {% if burger.photo %}<img src="{{ burger.photo.url }}" alt="" loading="lazy" decoding="async">{% else %}<img src="{% static 'menu/logo.jpeg' %}" alt="" loading="lazy" decoding="async">{% endif %}
       <div class="arena-slide-copy">
         <h2>{{ burger.name }}</h2>
-        <p>{% if burger.has_discount %}{{ burger.discount_percent }}% de descuento · <del>${{ burger.price }}</del> {% endif %}<strong>${{ burger.sale_price }}</strong></p>
+        <p>{% if burger.has_discount %}{{ burger.discount_percent }}% de descuento · <del>${{ burger.price|floatformat:"0g" }}</del> {% endif %}<strong>${{ burger.sale_price|floatformat:"0g" }}</strong></p>
         <button type="button" class="arena-cta" data-burger="{{ burger.pk }}">Personalizar</button>
       </div>
     </div>

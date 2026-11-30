@@ -347,5 +347,17 @@ indica que la notificación fue recibida, no que el pago fue aprobado o rechazad
 
 ## Para producción
 
+La tienda sirve el CSS compilado de Tailwind desde `menu/static/menu/tailwind.min.css`.
+Cuando cambies clases de Tailwind en las plantillas o en JavaScript, regenerá
+ese archivo con Node.js y guardalo junto con el cambio:
+
+```sh
+npm ci
+npm run build:css
+```
+
+Django recoge el CSS con `collectstatic`. El servidor puede desplegar el archivo
+ya compilado sin instalar Node.js.
+
 En `config/settings.py` poné `DEBUG = False`, completá `ALLOWED_HOSTS`, cambiá `SECRET_KEY`
 y corré `python manage.py collectstatic` (se recomienda servir estáticos con WhiteNoise o nginx).

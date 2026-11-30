@@ -4,7 +4,7 @@
 <style>@media(max-width:600px){main{margin:16px;padding:22px}h1{margin:12px 0}h2{font-size:1.35rem}button,a.secondary{box-sizing:border-box;width:100%;min-height:48px;text-align:center;padding:12px 16px}form{margin:14px 0}a.secondary{margin-bottom:env(safe-area-inset-bottom)}}button:focus-visible,a:focus-visible{outline:2px solid #fb923c;outline-offset:4px}</style>
 </head><body><main>
 <img src="{% static 'menu/logo.jpeg' %}" alt="Arena Burger"><h1>Pedido <strong>#{{ order.pk }}</strong></h1>
-<p>Total: <strong>${{ order.total }}</strong></p>
+<p>Total: <strong>${{ order.total|floatformat:"0g" }}</strong></p>
 {% if order.payment_status == 'paid' %}<h2>Pago confirmado</h2><p>Mercado Pago confirmó el pago. Tu pedido quedó registrado para el local.</p>
 {% elif order.payment_status == 'failed' %}<h2>El pago fue rechazado</h2><p>No tenemos un pago aprobado para este pedido.</p>
 {% elif order.payment_status == 'refunded' %}<h2>Pago reembolsado</h2>

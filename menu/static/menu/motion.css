@@ -199,6 +199,9 @@ body:has(#modal-root #overlay) .whatsapp-contact{display:none}
 .checkout-review{border:1px solid #ffffff25;border-radius:12px;padding:16px;overflow-wrap:anywhere}
 .checkout-review h4{font-size:1.15rem;font-weight:800;margin-bottom:8px}
 .checkout-review p+p{margin-top:6px;color:#d1d5db}
+.checkout-review-amounts{display:grid;gap:6px;margin:12px 0 0;padding-top:12px;border-top:1px solid #ffffff1a;font-size:.875rem}
+.checkout-review-amounts div{display:flex;justify-content:space-between;gap:12px}
+.checkout-review-amounts dd{margin:0;font-weight:700;white-space:nowrap}
 @media(max-width:639px){.modal-panel:has(.checkout-form){max-height:92dvh}.checkout-form #checkout-scroll{min-height:0;overscroll-behavior:contain}.checkout-form #back{min-height:44px}}
 .customize-next,.customize-back{display:none}
 @media(max-width:639px){

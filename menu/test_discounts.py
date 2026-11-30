@@ -30,7 +30,8 @@ class DiscountTests(TestCase):
         drink = Product.objects.create(name="Bebida", category="drink", available=True,
                                        price=2500, suggested=True, discount_active=True, discount_percent=10)
         page = self.client.get(reverse("index"))
-        self.assertContains(page, '<del>$8000</del>', html=True)
+        self.assertContains(page, '<del>$8.000</del>', html=True)
+        self.assertContains(page, '<strong>$6.400</strong>', html=True)
         self.assertNotContains(page, 'id="combos"')
         self.assertEqual(page.context["data"]["burgers"][str(burger.pk)]["price"], 6400)
         self.client.post(reverse("cart"), json.dumps({"action": "add", "burger_id": burger.pk,

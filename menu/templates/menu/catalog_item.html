@@ -9,8 +9,8 @@
     {% if item.description %}<p class="arena-item-description">{{ item.description }}</p>{% endif %}
     <div class="arena-item-order">
       <div class="arena-item-price">
-        {% if item.has_discount %}<span class="arena-item-discount"><del>${{ item.price }}</del> <span>{{ item.discount_percent }}% de descuento</span></span>{% endif %}
-        <strong>${{ item.sale_price }}</strong>
+        {% if item.has_discount %}<span class="arena-item-discount"><del>${{ item.price|floatformat:"0g" }}</del> <span>{{ item.discount_percent }}% de descuento</span></span>{% endif %}
+        <strong>${{ item.sale_price|floatformat:"0g" }}</strong>
       </div>
       {% if customizable %}
         <button type="button" data-burger="{{ item.pk }}" aria-label="Personalizar {{ item.name }}">Personalizar</button>

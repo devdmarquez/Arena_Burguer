@@ -1,0 +1,10 @@
+{
+  "name": "arena-burger-assets",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./menu/assets/tailwind.css -o ./menu/static/menu/tailwind.min.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

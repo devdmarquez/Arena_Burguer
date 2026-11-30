@@ -56,7 +56,8 @@ def index(request):
     storefront = script.parent
     app_version = sha256(script.read_bytes() + motion.read_bytes()
                          + (storefront / 'storefront.css').read_bytes()
-                         + (storefront / 'carousel.js').read_bytes()).hexdigest()[:12]
+                         + (storefront / 'carousel.js').read_bytes()
+                         + (storefront / 'tailwind.min.css').read_bytes()).hexdigest()[:12]
     return render(request, "menu/index.html", {
         "burgers": burgers, "products": products, "product_groups": product_groups,
         "data": data, "app_version": app_version,

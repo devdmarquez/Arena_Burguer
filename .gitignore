@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 staticfiles/
 .venv/
+node_modules/
 .env
 .local/
 *.sqlite3

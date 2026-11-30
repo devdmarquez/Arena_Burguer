@@ -1,0 +1,27 @@
+{% load static %}
+<footer id="contacto" class="arena-contact" aria-labelledby="contact-title">
+  <div class="arena-contact-inner">
+    <h2 id="contact-title">Encontranos</h2>
+    <div class="arena-contact-grid">
+      <section class="arena-contact-pickup">
+        <h3>Retiro en el local</h3>
+        <address>{{ data.shipping.address }}</address>
+        <p>Todos los días de <time datetime="19:00">19:00</time> a <time datetime="00:00">00:00</time></p>
+        <a class="arena-contact-directions" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ data.shipping.address|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+      </section>
+      <div class="arena-contact-brand">
+        <img class="arena-contact-logo" src="{% static 'menu/logo.jpeg' %}" alt="" width="48" height="48" loading="lazy">
+        <a href="{% url 'about' %}">Conocé Arena Burger</a>
+        {% if team_photo %}
+          <img class="arena-contact-photo" src="{{ team_photo.photo.url }}" alt="{{ team_photo.title }}" loading="lazy" decoding="async">
+        {% endif %}
+      </div>
+      <section class="arena-contact-links">
+        <h3>Contacto</h3>
+        <a href="https://wa.me/{{ whatsapp_number }}" target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a>
+        <a href="#menu">Volver a la carta</a>
+      </section>
+    </div>
+    <p class="arena-contact-copyright">© {% now "Y" %} Arena Burger</p>
+  </div>
+</footer>
