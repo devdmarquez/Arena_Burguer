@@ -105,6 +105,19 @@
     updateCount();
   }
 
+  async function addToCart(button, payload) {
+    if (busy) return false;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = "Agregando…";
+    try {
+      return await changeCart({ action: "add", ...payload });
+    } finally {
+      button.textContent = label;
+      button.disabled = false;
+    }
+  }
+
   function openCart() {
     const rows = cart.items.map((item) => `
       <article data-cart-item="${item.id}" class="space-y-2 rounded-xl border border-white/10 p-4">
@@ -125,11 +138,11 @@
         <button type="button" data-remove="${item.id}" class="text-sm text-white/60 underline">Quitar</button>
       </article>`).join("");
     shell("Tu carrito", "Revisá tu pedido o seguí eligiendo", `
-      <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
         ${rows || '<p class="text-white/60">Tu carrito está vacío. Elegí una hamburguesa del menú.</p>'}
         ${cart.items.length ? '<button type="button" id="clear-cart" class="text-sm text-white/60 underline">Vaciar carrito</button>' : ""}
       </div>
-      <div class="space-y-3 border-t border-white/10 px-6 py-4">
+      <div class="shrink-0 space-y-3 border-t border-white/10 px-6 py-4">
         <p class="flex justify-between font-bold"><span>Total de productos</span><span id="cart-total" aria-live="polite">${money(cart.total)}</span></p>
         <button type="button" id="keep-shopping" class="w-full rounded-full border border-white/15 py-3 font-semibold">Seguir eligiendo</button>
         <button type="button" id="continue-cart" class="w-full rounded-full bg-orange-500 py-3 font-bold text-black disabled:opacity-40" ${cart.can_continue ? "" : "disabled"}>Ir a pagar</button>
@@ -155,15 +168,29 @@
     if (clear) clear.onclick = async () => {
       if (await changeCart({ action: "clear" })) openCart();
     };
-    document.getElementById("continue-cart").onclick = async () => {
+    document.getElementById("continue-cart").onclick = async (event) => {
+      if (busy) return;
+      const button = event.currentTarget;
+      busy = true;
+      button.disabled = true;
+      button.textContent = "Preparando tu pedido…";
       try {
         await refreshCart();
+        if (!button.isConnected || button.closest(".modal-closing")) return;
         if (cart.can_continue) {
           if (!suggestionsShown && cart.suggestions.length) { suggestionsShown = true; openSuggestions(); }
           else openAddress();
         }
         else openCart();
-      } catch (error) { message(error.message); }
+      } catch (error) {
+        message(error.message);
+      } finally {
+        busy = false;
+        if (button.isConnected) {
+          button.disabled = !cart.can_continue;
+          button.textContent = "Ir a pagar";
+        }
+      }
     };
   }
 
@@ -190,8 +217,11 @@
   }
 
   document.getElementById("cart-button").onclick = async () => {
+    if (busy) return;
+    busy = true;
     try { await refreshCart(); openCart(); }
     catch (error) { message(error.message); }
+    finally { busy = false; }
   };
   updateCount();
 
@@ -233,7 +263,7 @@
 
   document.querySelectorAll('[data-product]').forEach((button) => {
     button.onclick = async () => {
-      if (await changeCart({ action: "add", product_type: "product", product_id: Number(button.dataset.product), qty: 1 })) openCart();
+      if (await addToCart(button, { product_type: "product", product_id: Number(button.dataset.product), qty: 1 })) openCart();
     };
   });
 
@@ -423,11 +453,12 @@
       refresh();
     };
     document.getElementById("notes").oninput = (e) => (state.notes = e.target.value);
-    document.getElementById("confirm1").onclick = async () => {
+    document.getElementById("confirm1").onclick = async (event) => {
+      const button = event.currentTarget;
       state.notes = document.getElementById("notes").value.trim();
-      const added = await changeCart({ action: "add", burger_id: state.burger.id,
+      const added = await addToCart(button, { burger_id: state.burger.id,
         qty: state.qty, aderezos: state.aderezos, extras: state.extras, notes: state.notes });
-      if (added) { state = null; openCart(); }
+      if (added && button.isConnected && !button.closest(".modal-closing")) { state = null; openCart(); }
     };
   }
 
@@ -441,7 +472,7 @@
       `
       <form id="addr-form" class="checkout-form flex min-h-0 flex-1 flex-col">
         <div id="checkout-scroll" class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-          <ol class="checkout-mobile checkout-steps" aria-label="Pasos de compra"><li data-checkout-step="1">Datos</li><li data-checkout-step="2">Entrega</li><li data-checkout-step="3">Revisión</li></ol>
+          <ol class="checkout-mobile checkout-steps" aria-label="Pasos de compra"><li data-checkout-step="1">Datos</li><li data-checkout-step="2">Dirección</li><li data-checkout-step="3">Ubicación</li><li data-checkout-step="4">Revisión</li></ol>
           <details class="checkout-mobile checkout-summary"><summary>Tu pedido · ${money(cartTotal())}</summary><ul>${cart.items.map(item => `<li>${item.qty} × ${esc(item.name)} <strong>${money(item.subtotal)}</strong></li>`).join('')}</ul></details>
           <div id="customer-fields" class="space-y-4">
           <div>
@@ -467,13 +498,16 @@
               <label for="f-locality" class="mb-1 block text-sm font-semibold">Localidad *</label>
               <input id="f-locality" maxlength="100" autocomplete="address-level2" class="${inputCls}" placeholder="Ej: Ingeniero Adolfo Sourdeaux" value="${esc(d.locality)}">
             </div>
-            <div>
+            <button type="button" id="checkout-add-reference" class="checkout-mobile" aria-controls="checkout-reference" aria-expanded="false">Agregar aclaración</button>
+            <div id="checkout-reference">
               <label for="f-ref" class="mb-1 block text-sm font-semibold">Aclaración (opcional)</label>
               <input id="f-ref" maxlength="250" class="${inputCls}" placeholder="Ej: portón negro, timbre 2B" value="${esc(d.reference)}">
             </div>
-            <div class="delivery-location">
-              <p class="font-semibold">Confirmá dónde querés recibir</p>
-              <p class="text-sm text-white/80">Marcá la entrada en el mapa o usá tu ubicación si estás ahí. Después tocá <strong>Calcular envío</strong> para poder continuar.</p>
+          </div>
+            <div id="checkout-location" class="delivery-location">
+              <p id="checkout-location-title" class="font-semibold" tabindex="-1">Confirmá dónde querés recibir</p>
+              <p class="checkout-desktop text-sm text-white/80">Marcá la entrada en el mapa o usá tu ubicación si estás ahí. Después tocá <strong>Calcular envío</strong> para poder continuar.</p>
+              <p class="checkout-mobile text-sm text-white/80">Tocá la entrada en el mapa o usá tu ubicación si estás ahí.</p>
               <div id="delivery-map" aria-label="Ubicación de entrega"></div>
               <div class="delivery-location-actions">
                 <button type="button" id="delivery-gps">Usar mi ubicación</button>
@@ -482,7 +516,6 @@
               <p id="delivery-feedback" role="status"></p>
               <a id="delivery-whatsapp" class="arena-cta" hidden>Consultar por WhatsApp</a>
             </div>
-          </div>
           <div class="checkout-desktop space-y-4">
           <p class="flex justify-between font-bold"><span>Total de productos</span><span>${money(cartTotal())}</span></p>
           <p class="flex justify-between text-sm"><span>Envío</span><span id="shipping-fee"></span></p>
@@ -516,7 +549,14 @@
     const feedback = document.getElementById('delivery-feedback');
     const whatsapp = document.getElementById('delivery-whatsapp');
     const quoteButton = document.getElementById('delivery-quote');
+    const form = document.getElementById('addr-form');
+    const locationTitle = document.getElementById('checkout-location-title');
+    const addReference = document.getElementById('checkout-add-reference');
+    const addressTitle = document.querySelector('label[for="f-address"]');
+    addressTitle.tabIndex = -1;
+    let referenceExpanded = Boolean(ref.value);
     let point, marker, quote;
+    let quoting = false;
     let revision = 0;
 
     function clearQuote() {
@@ -534,7 +574,7 @@
         if (marker) marker.setLatLng(coords);
         else marker = L.circleMarker(coords, {radius: 8, color: '#fff', fillColor: '#f97316', fillOpacity: 1}).addTo(deliveryMap);
       }
-      feedback.textContent = 'Punto marcado. Tocá Calcular envío para confirmarlo.';
+      feedback.textContent = mobileCheckout.matches ? 'Punto marcado.' : 'Punto marcado. Tocá Calcular envío para confirmarlo.';
       sync();
     }
 
@@ -562,19 +602,21 @@
         if (!feedback.isConnected || requested !== revision) return;
         selectPoint(coords.latitude, coords.longitude);
         deliveryMap?.setView([coords.latitude, coords.longitude], 17);
-        feedback.textContent = `Precisión aproximada del GPS: ${Math.ceil(coords.accuracy)} m. Confirmá el punto con Calcular envío.`;
+        const instruction = mobileCheckout.matches ? '' : ' Confirmá el punto con Calcular envío.';
+        feedback.textContent = `Precisión aproximada del GPS: ${Math.ceil(coords.accuracy)} m.${instruction}`;
       }, () => {
         if (feedback.isConnected && requested === revision) feedback.textContent = 'No pudimos obtener tu ubicación. Marcá el punto en el mapa.';
       }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
     };
 
-    quoteButton.onclick = async () => {
+    async function confirmLocation() {
+      if (quoting) return;
       if (!address.reportValidity() || !locality.reportValidity()) return;
       if (!point) { feedback.textContent = 'Marcá el domicilio en el mapa o usá tu ubicación.'; return; }
       clearQuote();
       const requested = revision;
+      quoting = true;
       sync();
-      quoteButton.disabled = true;
       feedback.textContent = 'Calculando envío…';
       try {
         const response = await fetch(DATA.shipping.quote_url, {method: 'POST', headers: {
@@ -595,10 +637,12 @@
       } catch (error) {
         if (feedback.isConnected && requested === revision) feedback.textContent = error.message || 'No se pudo calcular el envío.';
       } finally {
-        if (feedback.isConnected) { quoteButton.disabled = false; sync(); }
+        quoting = false;
+        if (feedback.isConnected) sync();
       }
-    };
-    document.getElementById('addr-form').addEventListener('checkout-layout', () => sync());
+    }
+    quoteButton.onclick = confirmLocation;
+    form.addEventListener('checkout-layout', () => sync());
     const sync = () => {
       d.name = name.value;
       d.phone = phone.value;
@@ -607,15 +651,22 @@
       d.reference = ref.value;
       d.fulfillment = root.querySelector('[name="fulfillment"]:checked').value;
       const isDelivery = d.fulfillment === "delivery";
-      if (!isDelivery && mobileStep === 2) mobileStep = 1;
+      if (!isDelivery && (mobileStep === 2 || mobileStep === 3)) mobileStep = 1;
       const mobile = mobileCheckout.matches;
-      const reviewing = mobile && mobileStep === 3;
+      const reviewing = mobile && mobileStep === 4;
       const showCustomer = !mobile || mobileStep === 1;
       const showDelivery = isDelivery && (!mobile || mobileStep === 2);
+      const showLocation = isDelivery && (!mobile || mobileStep === 3);
+      form.dataset.mobileStep = mobileStep;
       document.getElementById('customer-fields').hidden = !showCustomer;
       name.required = phone.required = showCustomer;
       document.getElementById('delivery-fields').hidden = !showDelivery;
       address.required = locality.required = showDelivery;
+      document.getElementById('checkout-location').hidden = !showLocation;
+      document.getElementById('checkout-reference').hidden = mobile && !referenceExpanded;
+      addReference.hidden = referenceExpanded;
+      addReference.setAttribute('aria-expanded', String(referenceExpanded));
+      form.querySelector('.checkout-summary').hidden = mobile && isDelivery && !reviewing;
       document.getElementById('checkout-review').hidden = !reviewing;
       document.getElementById('payment-notice').hidden = mobile && !reviewing;
       document.getElementById('checkout-review-customer').textContent = `${d.name} · ${d.phone}`;
@@ -623,7 +674,7 @@
         ? [d.address, d.locality, d.reference].filter(Boolean).join(' · ')
         : 'Retiro en el local';
       root.querySelectorAll('[data-checkout-step]').forEach(el => {
-        el.hidden = el.dataset.checkoutStep === '2' && !isDelivery;
+        el.hidden = ['2', '3'].includes(el.dataset.checkoutStep) && !isDelivery;
         if (Number(el.dataset.checkoutStep) === mobileStep) el.setAttribute('aria-current', 'step');
         else el.removeAttribute('aria-current');
       });
@@ -633,20 +684,28 @@
       document.getElementById("checkout-total").textContent = total;
       document.getElementById('mobile-checkout-total').textContent = total;
       document.getElementById('mobile-shipping-note').textContent = isDelivery ? (quote ? '· envío incluido' : '') : '· retiro sin costo';
-      if (showDelivery) requestAnimationFrame(showMap);
+      if (showLocation) requestAnimationFrame(showMap);
       const pay = document.getElementById('pay');
       const requirement = document.getElementById('delivery-required');
-      requirement.hidden = !showDelivery || Boolean(quote);
+      requirement.hidden = mobile || !showDelivery || Boolean(quote);
       requirement.textContent = whatsapp.hidden
         ? 'Para continuar, primero tocá Calcular envío.'
         : 'Fuera de cobertura. Podés consultar por WhatsApp.';
-      pay.disabled = submittingOrder || (isDelivery && showDelivery && !quote);
+      quoteButton.disabled = quoting;
+      pay.disabled = submittingOrder || (!mobile && isDelivery && !quote)
+        || (mobile && mobileStep === 3 && (quoting || !whatsapp.hidden));
       if (!submittingOrder) pay.textContent = mobile && !reviewing
-        ? (mobileStep === 1 && isDelivery ? 'Continuar a entrega' : 'Revisar pedido')
+        ? ({1: isDelivery ? 'Continuar a entrega' : 'Revisar pedido', 2: 'Confirmar ubicación',
+            3: quoting ? 'Calculando envío…' : quote ? 'Revisar pedido' : 'Confirmar punto'})[mobileStep]
         : (DATA.payments_enabled ? 'Pagar con Mercado Pago' : 'Registrar pedido');
       root.querySelectorAll('[name="fulfillment"]').forEach((el) => {
         el.closest("label").className = chip(el.checked);
       });
+    };
+    addReference.onclick = () => {
+      referenceExpanded = true;
+      sync();
+      ref.focus();
     };
     [name, phone, ref].forEach((el) => el.addEventListener("input", sync));
     [address, locality].forEach((el) => el.addEventListener('input', () => { clearQuote(); sync(); }));
@@ -662,22 +721,24 @@
       if (submittingOrder) return;
       sync();
       if (mobileCheckout.matches && mobileStep > 1) {
-        const backToDelivery = mobileStep === 3 && d.fulfillment === 'delivery';
-        showStep(backToDelivery ? 2 : 1, backToDelivery ? address : name);
+        if (mobileStep === 4 && d.fulfillment === 'delivery') showStep(3, locationTitle);
+        else if (mobileStep === 3) showStep(2, addressTitle);
+        else showStep(1, name);
         return;
       }
       openCart();
     };
-    document.getElementById("addr-form").onsubmit = async (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
       if (submittingOrder) return;
       sync();
-      if (d.fulfillment === 'delivery' && (!mobileCheckout.matches || mobileStep > 1) && !quote) return;
-      if (mobileCheckout.matches && mobileStep < 3) {
-        const needsDelivery = mobileStep === 1 && d.fulfillment === 'delivery';
-        showStep(needsDelivery ? 2 : 3, needsDelivery ? address : document.getElementById('checkout-review-title'));
-        return;
+      if (mobileCheckout.matches) {
+        if (mobileStep === 1 && d.fulfillment === 'delivery') return showStep(2, addressTitle);
+        if (mobileStep === 2) return showStep(3, locationTitle);
+        if (mobileStep === 3 && !quote) return confirmLocation();
+        if (mobileStep < 4) return showStep(4, document.getElementById('checkout-review-title'));
       }
+      if (d.fulfillment === 'delivery' && !quote) return;
       const button = document.getElementById("pay");
       const errorBox = document.getElementById("checkout-error");
       submittingOrder = true;
@@ -694,7 +755,7 @@
         if (!response.ok) {
           if (response.status === 409 && d.fulfillment === 'delivery') {
             clearQuote();
-            if (mobileCheckout.matches) showStep(2, quoteButton);
+            if (mobileCheckout.matches) showStep(3, locationTitle);
           }
           const details = result.fields ? Object.values(result.fields).flat().join(" ") : "";
           throw new Error([result.error, details].filter(Boolean).join(" ") || "No se pudo guardar el pedido.");
