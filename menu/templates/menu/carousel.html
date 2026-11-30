@@ -1,10 +1,18 @@
 {% load static %}
 <section id="inicio" class="arena-hero" aria-label="Destacados de Arena Burger" aria-roledescription="carrusel">
   <div class="arena-slides">
-    <div class="arena-slide" data-arena-slide>
-      <img src="{% static 'menu/burgers/gladiador.jpeg' %}" alt="" fetchpriority="high" decoding="async">
-      <div class="arena-slide-copy">
-        <h1>Arena Burger</h1>
+    <div class="arena-slide arena-intro" data-arena-slide>
+      <div class="arena-intro-copy">
+        <h1 class="sr-only">Arena Burger</h1>
+        <div class="arena-intro-stage" aria-hidden="true">
+          <span class="arena-intro-letters"><span>A</span><span>R</span><span>E</span><span>N</span><span>A</span></span>
+          <span class="arena-intro-letters arena-intro-accent arena-intro-burger"><span>B</span><span>U</span><span>R</span><span>G</span><span>E</span><span>R</span></span>
+          <span class="arena-intro-wordmark">Arena <span class="arena-intro-accent">Burger</span></span>
+          <div class="arena-intro-reveal">
+            <canvas class="arena-intro-fire" width="320" height="300"></canvas>
+            <img src="{% static 'menu/logo.jpeg' %}" alt="" width="1254" height="1254" fetchpriority="high">
+          </div>
+        </div>
         <p>Hamburguesas a la parrilla en Ingeniero Adolfo Sourdeaux.</p>
         <a class="arena-cta" href="#menu">Ver menú</a>
       </div>

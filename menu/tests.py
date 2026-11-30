@@ -123,12 +123,15 @@ class CheckoutTests(TestCase):
     def test_delivery_requires_address_and_locality(self):
         self.assertEqual(self.submit(fulfillment="delivery").status_code, 400)
         self.assertEqual(self.submit(fulfillment="delivery", address="Calle 123").status_code, 400)
-        response = self.submit(fulfillment="delivery", address="Calle 123", locality="Sourdeaux", reference="Piso 2")
+        from .shipping import make_quote
+        quote = make_quote("Calle 123", "-34.4994162", "-58.6702835", "Sourdeaux")
+        response = self.submit(fulfillment="delivery", address="Calle 123", locality="Sourdeaux",
+                               reference="Piso 2", shipping_quote=quote["shipping_quote"])
         order = Order.objects.get(pk=response.json()["number"])
         self.assertEqual(order.address, "Calle 123")
         self.assertEqual(order.locality, "Sourdeaux")
-        self.assertEqual(order.delivery_fee, 1500)
-        self.assertEqual(order.total, order.products_total + 1500)
+        self.assertEqual(order.delivery_fee, 500)
+        self.assertEqual(order.total, order.products_total + 500)
 
     def test_retries_do_not_duplicate_orders(self):
         first = self.submit().json()

@@ -1,0 +1,34 @@
+{% extends 'menu/panel/base.html' %}
+{% load static %}
+{% block title %}Cargar pedido{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'menu/manual_order.css' %}">{% endblock %}
+{% block content %}
+<a class="btn" href="{% url 'owner_orders' %}">Volver a pedidos</a>
+<h1>Cargar pedido</h1>
+<form method="post" class="manual-order" id="manual-order">
+  {% csrf_token %}{{ form.token }}{{ form.token.errors }}{{ form.non_field_errors }}
+  <section class="card" aria-labelledby="manual-customer">
+    <h2 id="manual-customer">Cliente y entrega</h2>
+    <div class="manual-fields">
+      {% for field in form.visible_fields %}
+      {% if field.name == 'address' or field.name == 'locality' or field.name == 'reference' or field.name == 'delivery_fee' %}
+      <div data-manual-delivery {% if form.fulfillment.value != 'delivery' %}hidden{% endif %}>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% else %}
+      <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card" aria-labelledby="manual-products">
+    <h2 id="manual-products">Productos</h2>
+    {{ items.management_form }}{{ items.non_form_errors }}
+    <div id="manual-items">
+      {% for item in items %}{% include 'menu/panel/manual_item.html' %}{% endfor %}
+    </div>
+    <template id="manual-item-template">{% include 'menu/panel/manual_item.html' with item=items.empty_form %}</template>
+    <button type="button" class="btn" id="manual-add-item">Agregar otro producto</button>
+  </section>
+  <div class="manual-submit"><button type="submit" class="btn btn-primary">Guardar pedido</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'menu/manual_order.js' %}" defer></script>{% endblock %}

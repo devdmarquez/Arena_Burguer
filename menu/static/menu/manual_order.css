@@ -1,0 +1,14 @@
+.manual-order { display: grid; gap: 16px; max-width: 900px; margin-top: 20px; }
+.manual-order .card { min-width: 0; }
+.manual-order h2 { margin-bottom: 14px; }
+.manual-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.manual-item { padding: 14px 0; border-top: 1px solid var(--line); }
+.manual-item details { margin: 12px 0; }
+.manual-item summary { cursor: pointer; min-height: 36px; }
+.manual-options { border: 0; padding: 0; margin: 0 0 12px; }
+.manual-options legend { font-weight: 750; margin-bottom: 6px; }
+.manual-options > div { display: flex; flex-wrap: wrap; gap: 5px 14px; }
+.manual-order input[type="checkbox"] { width: auto; accent-color: #f97316; }
+.manual-remove { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+.manual-submit .btn { min-height: 48px; background: #f97316; color: #111; font-weight: 800; }
+.manual-order .btn:focus-visible, .manual-order summary:focus-visible { outline: 2px solid #fb923c; outline-offset: 3px; }

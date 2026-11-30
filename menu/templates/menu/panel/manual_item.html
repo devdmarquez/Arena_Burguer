@@ -1,0 +1,14 @@
+<div class="manual-item" {% if item.DELETE.value %}hidden{% endif %}>
+  {{ item.non_field_errors }}
+  <div class="manual-fields">
+    <div>{{ item.product.label_tag }}{{ item.product }}{{ item.product.errors }}</div>
+    <div>{{ item.qty.label_tag }}{{ item.qty }}{{ item.qty.errors }}</div>
+  </div>
+  <details {% if item.errors or item.aderezos.value or item.extras.value or item.notes.value %}open{% endif %}>
+    <summary>Personalización y aclaraciones</summary>
+    <fieldset class="manual-options"><legend>Aderezos</legend>{{ item.aderezos }}{{ item.aderezos.errors }}</fieldset>
+    <fieldset class="manual-options"><legend>Extras</legend>{{ item.extras }}{{ item.extras.errors }}</fieldset>
+    {{ item.notes.label_tag }}{{ item.notes }}{{ item.notes.errors }}
+  </details>
+  <label class="manual-remove">{{ item.DELETE }} Quitar producto</label>
+</div>

@@ -149,6 +149,7 @@ class Order(models.Model):
         CANCELLED = "cancelled", "Cancelado"
 
     checkout_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    manual = models.BooleanField('cargado desde gestión', default=False)
     created_at = models.DateTimeField("fecha", auto_now_add=True)
     customer_name = models.CharField("nombre", max_length=100)
     phone = models.CharField("teléfono", max_length=30)

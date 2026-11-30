@@ -13,8 +13,8 @@ Guardar el valor solamente en el `.env` local. Las credenciales, las bases, el
 entorno virtual y las fotos subidas en `media/` no se incluyen en el repositorio.
 Estas últimas y los datos de PostgreSQL requieren un respaldo separado.
 
-Estado actual del envío: tarifa fija de $1.500, con dirección, localidad y
-aclaración opcional. El mapa y el cálculo por distancia están pausados.
+El envío se cotiza según la distancia en línea recta desde el local. Fuera de
+cobertura, el cliente puede consultar por WhatsApp con el detalle de su carrito.
 
 ## Cómo correrlo
 
@@ -138,16 +138,15 @@ seleccionado en el mapa. El retiro no tiene costo.
 
 ## Entrega y tarifas
 
-El local está en Uriburu 4757, Ingeniero Adolfo Sourdeaux. El centro del reparto
-es el pin confirmado por el dueño: `-34.49823192111888, -58.67063072883498`.
+La dirección del local es Oncativo 1754, Ingeniero Adolfo Sourdeaux. El centro del
+reparto es el pin confirmado: `-34.500416175264256, -58.67028349612788`.
 Se puede configurar mediante `STORE_LATITUDE` y `STORE_LONGITUDE` en el entorno.
-La cobertura es un radio máximo de 3.000 metros en línea recta (Haversine), no un
-recorrido por calles. No se usa el centro de la localidad como aproximación.
+La cobertura abarca hasta 2.500 metros en línea recta (Haversine), medidos hasta
+el punto de entrega que confirma el cliente.
 
-La tarifa es $1.000 de base más $500 por cada tramo de 500 metros iniciado:
-en el punto del local cuesta $1.000; más de 0 y hasta 500 m, $1.500;
-hasta 1 km, $2.000; hasta 1,5 km, $2.500; hasta 2 km, $3.000;
-hasta 2,5 km, $3.500; hasta 3 km, $4.000. Fuera del radio se rechaza la entrega.
+La tarifa es $500 hasta 500 m inclusive, $1.000 por encima de 500 m y por debajo
+de 1.000 m, $1.750 desde 1.000 m hasta menos de 2.000 m y $3.500 desde 2.000 m
+hasta 2.500 m inclusive. Por encima de 2.500 m se ofrece consultar por WhatsApp.
 
 El cliente escribe su dirección y marca el punto correspondiente en un mapa
 Leaflet 1.9.4 con teselas OpenStreetMap y atribución visible. No se geocodifica
@@ -158,7 +157,7 @@ El sitio y la capa del mapa usan `strict-origin-when-cross-origin` para identifi
 el origen ante el proveedor de mapas sin compartir rutas ni parámetros privados.
 
 «Calcular envío» consulta al servidor. La cotización está firmada, dura 15 minutos
-y vincula dirección, coordenadas, centro del local y tarifa. Si cambian la dirección
+y vincula dirección, localidad, coordenadas, centro del local y tarifa. Si cambian la dirección
 o el punto, hay que recalcular. Django vuelve a validar cobertura y tarifa al
 registrar y guarda coordenadas, distancia, envío y total junto con el pedido.
 No acepta un importe de envío enviado libremente por el navegador. Desde el panel

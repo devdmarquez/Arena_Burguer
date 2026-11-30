@@ -19,9 +19,7 @@
       {% if user.is_authenticated %}
       {% if perms.menu.view_order %}
       <a href="{% url 'owner_orders' %}">Pedidos</a>
-      {% comment %}Reservado para una versión posterior:
       <a href="{% url 'owner_statistics' %}">Estadísticas</a>
-      {% endcomment %}
       {% endif %}
       <span class="muted">{{ user.username }}</span>
       {% if user.is_staff and perms.menu.view_burger %}<a href="{% url 'admin:menu_burger_changelist' %}">Administrar menú</a>{% endif %}

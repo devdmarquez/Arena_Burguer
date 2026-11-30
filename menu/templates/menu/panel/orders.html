@@ -3,6 +3,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'menu/panel.css' %}">{% endblock %}
 {% block content %}
 <div class="toolbar">
+  {% if perms.menu.change_order %}<a class="btn btn-primary" href="{% url 'owner_manual_order' %}">Cargar pedido</a>{% endif %}
   <div><p class="orange" style="font-weight:800;margin-bottom:8px">GESTIÓN DEL LOCAL</p><h1>Los pedidos de <span class="orange">tu arena.</span></h1></div>
   <div class="board-controls"><label class="auto-refresh"><input type="checkbox" id="auto-refresh" checked> Actualizar cada 20 s</label><button class="btn" type="button" id="fullscreen">Pantalla completa</button><a class="btn" href="{% querystring %}">Actualizar pedidos</a></div>
 </div>
@@ -24,7 +25,7 @@
     <span class="tile-status">{{ order.get_status_display }}</span>
     <span class="tile-customer">{{ order.customer_name }}</span>
     <span class="tile-bottom"><span>{{ order.get_fulfillment_display }}</span><strong>{% if order.total is None %}A confirmar{% else %}${{ order.total }}{% endif %}</strong></span>
-    <span class="tile-payment badge badge-{{ order.payment_status }}">{{ order.payment_label }}</span>
+    <span class="tile-payment badge badge-{{ order.payment_status }}">{{ order.payment_label }}{% if order.manual %} · Manual{% endif %}</span>
   </button>
   <dialog class="order-dialog" id="detalle-{{ order.pk }}" aria-labelledby="titulo-{{ order.pk }}">
   <article class="card" id="pedido-{{ order.pk }}">
@@ -55,6 +56,9 @@
       {% if order.payment_status != 'paid' %}<p class="orange subnote">Este pedido no figura como pagado. Prepararlo no modifica el estado del pago.</p>{% endif %}
     </div>
     <div class="actions">
+      {% if order.manual and order.payment_status == 'pending' and order.status != 'cancelled' and perms.menu.change_order %}
+        <details><summary>Registrar pago recibido</summary><form method="post" action="{% url 'owner_manual_payment' order.pk %}">{% csrf_token %}<button class="btn" type="submit">Confirmar que recibí el pago</button></form></details>
+      {% endif %}
       {% for value, label in order.transitions %}
         {% if value == 'cancelled' %}
         <details><summary>Cancelar pedido</summary><form method="post" action="{% url 'owner_order_status' order.pk %}">{% csrf_token %}<input type="hidden" name="status" value="cancelled"><input type="hidden" name="expected_status" value="{{ order.status }}"><input type="hidden" name="return_to" value="{{ request.get_full_path }}"><span class="subnote">¿Cancelar el pedido #{{ order.pk }}?</span><button class="btn btn-cancel" type="submit">Sí, cancelar</button></form></details>

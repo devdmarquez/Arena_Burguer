@@ -1,5 +1,6 @@
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDate, TruncMonth
 
 from .models import AboutPhoto, Aderezo, Burger, Extra, Order, OrderItem, Product
 
@@ -64,12 +65,16 @@ def lock_catalog():
         list(model.objects.select_for_update().order_by("pk"))
 
 
-def save_order(token, customer, fee, total, items):
+def save_order(token, customer, fee, total, items, *, manual=False, payment_status='pending'):
     order, created = Order.objects.get_or_create(checkout_token=token, defaults={
         "customer_name": customer["name"], "phone": customer["phone"],
         "fulfillment": customer["fulfillment"], "address": customer["address"],
         "locality": customer["locality"], "reference": customer["reference"], "products_total": total,
         "delivery_fee": fee, "total": total + fee,
+        'manual': manual, 'payment_status': payment_status,
+        "delivery_latitude": customer.get('delivery_latitude'),
+        "delivery_longitude": customer.get('delivery_longitude'),
+        "delivery_distance_m": customer.get('delivery_distance_m'),
     })
     if created:
         OrderItem.objects.bulk_create([OrderItem(
@@ -111,3 +116,42 @@ def lock_order(pk):
 def save_preparation_status(order, status):
     order.status = status
     order.save(update_fields=["status"])
+
+
+def save_manual_payment(order):
+    order.payment_status = 'paid'
+    order.save(update_fields=['payment_status'])
+
+
+def report_burgers():
+    return Burger.objects.all()
+
+
+def sales_report(first, last, burger, tz, monthly):
+    period_orders = Order.objects.filter(created_at__gte=first, created_at__lt=last)
+    if burger:
+        period_orders = period_orders.filter(items__burger=burger).distinct()
+    paid_orders = period_orders.filter(payment_status="paid").exclude(status="cancelled")
+    items = OrderItem.objects.filter(order__in=paid_orders)
+    if burger:
+        items = items.filter(burger=burger)
+    totals = items.aggregate(revenue=Sum("subtotal", default=0), units=Sum("quantity", default=0))
+    paid = paid_orders.aggregate(
+        count=Count("pk"), shipping=Sum("delivery_fee", default=0),
+        web=Count("pk", filter=Q(manual=False)),
+        manual=Count("pk", filter=Q(manual=True)),
+        delivery=Count("pk", filter=Q(fulfillment=Order.Fulfillment.DELIVERY)),
+    )
+    ranking = list(items.values("product_name").annotate(units=Sum("quantity"), revenue=Sum("subtotal"))
+                   .order_by("-units", "product_name"))
+    truncate = TruncMonth("order__created_at", tzinfo=tz) if monthly else TruncDate("order__created_at", tzinfo=tz)
+    daily = list(items.annotate(period=truncate).values("period").annotate(revenue=Sum("subtotal")).order_by("period"))
+    return {
+        "sales": paid["count"], "shipping": None if burger else paid["shipping"],
+        "web": paid["web"], "manual": paid["manual"], "delivery": paid["delivery"],
+        "revenue": totals["revenue"], "units": totals["units"], "ranking": ranking, "daily": daily,
+        "pending": period_orders.filter(payment_status="pending").exclude(status="cancelled").count(),
+        "cancelled": period_orders.filter(status="cancelled").count(),
+        "refunded": period_orders.filter(payment_status="refunded").count(),
+        "failed": period_orders.filter(payment_status="failed").count(),
+    }

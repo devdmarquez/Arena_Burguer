@@ -7,7 +7,8 @@ import json
 from hashlib import sha256
 from uuid import uuid4
 from django.urls import reverse
-from .forms import CheckoutForm
+from .forms import CheckoutForm, DeliveryQuoteForm
+from .shipping import MAX_DELIVERY_DISTANCE, delivery_quote, origin
 
 from .cart import CartError, summary, update_cart
 from .carousel import featured_burgers
@@ -46,7 +47,8 @@ def index(request):
         "extras": [{"id": e.pk, "name": e.name, "price": e.sale_price,
                     "original_price": e.price, "discount_percent": e.discount_percent if e.has_discount else 0} for e in extras],
         "cart": summary(request.session),
-        "shipping": {"fixed_fee": settings.DELIVERY_FIXED_FEE, "address": settings.STORE_ADDRESS},
+        "shipping": {"origin": origin(), "max_distance": MAX_DELIVERY_DISTANCE,
+                     "address": settings.STORE_ADDRESS, "quote_url": reverse('delivery_quote')},
         "payments_enabled": settings.MP_ENABLED,
     }
     script = settings.BASE_DIR / "menu" / "static" / "menu" / "app.js"
@@ -93,6 +95,20 @@ def order_response(order):
                          "delivery_fee": order.delivery_fee, "total": order.total,
                          "payment_status": order.payment_status,
                          "payment_start_url": reverse("payment_start", args=[order.checkout_token]) if settings.MP_ENABLED else None})
+
+
+@require_http_methods(["POST"])
+def quote_delivery(request):
+    try:
+        data = json.loads(request.body)
+        if not isinstance(data, dict):
+            raise ValueError
+        form = DeliveryQuoteForm(data)
+        if not form.is_valid():
+            return JsonResponse({'error': 'Completá la dirección y la localidad y marcá un punto válido.'}, status=400)
+        return JsonResponse(delivery_quote(request.session, **form.cleaned_data))
+    except ValueError:
+        return JsonResponse({'error': 'No se pudo calcular el envío.'}, status=400)
 
 
 @require_http_methods(["POST"])

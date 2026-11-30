@@ -1,6 +1,7 @@
 {% load static %}<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tu pago · Arena Burger</title>
 <style>body{margin:0;background:#0d1117;color:#fff;font:16px/1.6 system-ui,sans-serif}main{max-width:550px;margin:8vh auto;padding:28px;background:#141a23;border:1px solid #ffffff1a;border-radius:24px}img{width:72px;border-radius:50%}h1{font-size:28px}strong{color:#fb923c}.muted{color:#a4aab4}button,a{display:inline-block;padding:12px 22px;border-radius:999px;background:#f97316;color:#111;font:700 15px system-ui;text-decoration:none;border:0;cursor:pointer}form{margin:20px 0}a.secondary{background:transparent;color:#fff;border:1px solid #ffffff33}.error{color:#fdba74}@media(max-width:600px){main{margin:24px 16px}}</style>
+<style>@media(max-width:600px){main{margin:16px;padding:22px}h1{margin:12px 0}h2{font-size:1.35rem}button,a.secondary{box-sizing:border-box;width:100%;min-height:48px;text-align:center;padding:12px 16px}form{margin:14px 0}a.secondary{margin-bottom:env(safe-area-inset-bottom)}}button:focus-visible,a:focus-visible{outline:2px solid #fb923c;outline-offset:4px}</style>
 </head><body><main>
 <img src="{% static 'menu/logo.jpeg' %}" alt="Arena Burger"><h1>Pedido <strong>#{{ order.pk }}</strong></h1>
 <p>Total: <strong>${{ order.total }}</strong></p>

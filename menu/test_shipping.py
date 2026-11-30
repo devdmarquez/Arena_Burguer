@@ -10,24 +10,25 @@ from .shipping import ShippingError, calculate, fee_for_distance, make_quote, ve
 
 class ShippingMathTests(SimpleTestCase):
     def test_bands_and_radius(self):
-        for distance, expected in [(0, 1000), (.001, 1500), (499, 1500), (500, 1500),
-                                   (500.001, 2000), (1000, 2000), (2999, 4000), (3000, 4000)]:
+        for distance, expected in [(0, 500), (500, 500), (500.001, 1000), (999.9, 1000),
+                                   (1000, 1750), (1999.99, 1750), (2000, 3500), (2500, 3500)]:
             self.assertEqual(fee_for_distance(distance), expected)
-        for distance in (3000.001, -1, float("nan"), float("inf")):
+        self.assertIsNone(fee_for_distance(2500.001))
+        for distance in (-1, float("nan"), float("inf")):
             with self.assertRaises(ShippingError):
                 fee_for_distance(distance)
 
     def test_straight_line_distance_and_coordinates(self):
-        distance, fee = calculate(-34.4972319, -58.6706307)
+        distance, fee = calculate(-34.4994162, -58.6702835)
         self.assertAlmostEqual(distance, 111.2, delta=.2)
-        self.assertEqual(fee, 1500)
-        for point in ((91, 0), (0, 181), (float("nan"), 0), (-34.4, -58.67)):
+        self.assertEqual(fee, 500)
+        for point in ((91, 0), (0, 181), (float("nan"), 0)):
             with self.assertRaises(ShippingError):
                 calculate(*point)
 
     def test_quote_tampering_expiry_and_address_changes(self):
-        quote = make_quote("Calle 123", "-34.4972319", "-58.6706307")["shipping_quote"]
-        self.assertEqual(verify_quote(quote, "Calle 123")[2], 1500)
+        quote = make_quote("Calle 123", "-34.4994162", "-58.6702835")["shipping_quote"]
+        self.assertEqual(verify_quote(quote, "Calle 123")[2], 500)
         for token, address in ((quote + "bad", "Calle 123"), (quote, "Otra calle 123")):
             with self.assertRaises(ShippingError):
                 verify_quote(token, address)
@@ -47,27 +48,38 @@ class ShippingCheckoutTests(TestCase):
         self.order_data = {"name": "Cliente", "phone": "1155551234", "fulfillment": "delivery",
                            "address": "Calle 123", "locality": "Sourdeaux", "products_total": 8000, "checkout_token": cart["checkout_token"]}
 
-    def test_fixed_fee_is_authoritative_and_location_is_not_required(self):
-        response = self.client.post(reverse("checkout"), json.dumps({**self.order_data,
-            "delivery_fee": 1, "total": 1, "shipping_quote": "obsolete", "latitude": 0, "longitude": 0}), content_type="application/json")
+    def quote(self, latitude):
+        return self.client.post(reverse("delivery_quote"), {
+            "address": "Calle 123", "locality": "Sourdeaux",
+            "latitude": latitude, "longitude": "-58.6702835",
+        }, content_type="application/json").json()
+
+    def test_signed_fee_and_point_are_authoritative(self):
+        quote = self.quote("-34.4994162")
+        response = self.client.post(reverse("checkout"), {**self.order_data,
+            "delivery_fee": 1, "shipping_quote": quote["shipping_quote"]}, content_type="application/json")
         self.assertEqual(response.status_code, 200)
         order = Order.objects.get(pk=response.json()["number"])
-        self.assertEqual(order.delivery_fee, 1500)
-        self.assertEqual(order.total, 9500)
-        self.assertEqual(order.locality, "Sourdeaux")
-        self.assertIsNone(order.delivery_latitude)
-        self.assertIsNone(order.delivery_distance_m)
+        self.assertEqual(order.delivery_fee, 500)
+        self.assertEqual(order.total, 8500)
+        self.assertEqual(order.delivery_distance_m, 111)
+
+    def test_out_of_range_opens_whatsapp_and_cannot_create_order(self):
+        quote = self.quote("-34.4700000")
+        self.assertIsNone(quote["delivery_fee"])
+        self.assertIn("wa.me", quote["whatsapp_url"])
+        self.assertIn("Envio+prueba", quote["whatsapp_url"])
+        signed = make_quote("Calle 123", "-34.4700000", "-58.6702835", "Sourdeaux")
+        for token in ("", signed["shipping_quote"]):
+            response = self.client.post(reverse("checkout"), {**self.order_data,
+                "shipping_quote": token}, content_type="application/json")
+            self.assertEqual(response.status_code, 409)
+        self.assertFalse(Order.objects.exists())
 
     def test_missing_locality_cannot_create_delivery_order(self):
         response = self.client.post(reverse("checkout"), json.dumps({**self.order_data, "locality": " "}), content_type="application/json")
         self.assertEqual(response.status_code, 400)
         self.assertFalse(Order.objects.exists())
-
-    def test_map_and_quote_route_are_paused(self):
-        response = self.client.get(reverse("index"))
-        self.assertNotContains(response, "leaflet")
-        self.assertNotContains(response, 'id="shipping-url"')
-        self.assertEqual(self.client.post('/envio/cotizar/', '{}', content_type='application/json').status_code, 404)
 
     def test_pickup_remains_free_and_clears_delivery_fields(self):
         response = self.client.post(reverse("checkout"), json.dumps({**self.order_data, "fulfillment": "pickup"}), content_type="application/json")

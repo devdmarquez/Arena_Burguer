@@ -16,6 +16,7 @@ urlpatterns = [
     path('nosotros/', views.about, name='about'),
     path('carrito/', views.cart, name='cart'),
     path('pedido/', views.checkout, name='checkout'),
+    path('envio/cotizar/', views.quote_delivery, name='delivery_quote'),
     path('pagos/<uuid:token>/iniciar/', payment_views.start, name='payment_start'),
     path('pagos/retorno/<uuid:attempt_id>/', payment_views.returned, name='payment_return'),
     path('pagos/estado/<uuid:attempt_id>/', payment_views.refresh, name='payment_refresh'),

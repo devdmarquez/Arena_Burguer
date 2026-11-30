@@ -144,10 +144,9 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_ROOT = BASE_DIR / 'media'
 MEDIA_URL = '/media/'
-STORE_ADDRESS = 'Uriburu 4757, Ingeniero Adolfo Sourdeaux'
-STORE_LATITUDE = os.getenv('STORE_LATITUDE', '-34.49823192111888')
-STORE_LONGITUDE = os.getenv('STORE_LONGITUDE', '-58.67063072883498')
-DELIVERY_FIXED_FEE = 1500
+STORE_ADDRESS = 'Oncativo 1754, Ingeniero Adolfo Sourdeaux'
+STORE_LATITUDE = os.getenv('STORE_LATITUDE', '-34.500416175264256')
+STORE_LONGITUDE = os.getenv('STORE_LONGITUDE', '-58.67028349612788')
 
 # Desactivado hasta configurar la aplicación y las notificaciones de prueba.
 MP_ENABLED = os.getenv('MP_ENABLED', 'false').lower() == 'true'

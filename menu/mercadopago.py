@@ -72,7 +72,7 @@ def start_payment(order):
     check_config()
     with transaction.atomic():
         locked = persistence.lock_order(order.pk)
-        if locked.status == "cancelled" or locked.payment_status in ("paid", "refunded", "review"):
+        if locked.manual or locked.status == "cancelled" or locked.payment_status in ("paid", "refunded", "review"):
             raise PaymentError("Este pedido no admite un nuevo pago.")
         if locked.total is None or locked.total < 1:
             raise PaymentError("El pedido todavía no tiene un total definitivo.")

@@ -25,11 +25,13 @@ def owner_order_board(status, query, fulfillment, page_number, can_change):
     for order in page:
         latest_attempt = persistence.latest_attempt(order)
         order.payment_label = order.get_payment_status_display()
+        if order.payment_status == 'paid' and not order.manual:
+            order.payment_label = 'Pagado · Web'
         if (order.payment_status == "pending" and latest_attempt
                 and latest_attempt.status == "pending" and latest_attempt.provider_status == "action_required"):
             order.payment_label = "Requiere reintento"
         order.transitions = TRANSITIONS[order.status] if can_change else []
-        if (settings.MP_ENABLED or persistence.has_payment_attempts(order)) and order.payment_status != "paid":
+        if ((settings.MP_ENABLED and not order.manual) or persistence.has_payment_attempts(order)) and order.payment_status != "paid":
             order.transitions = [(value, label) for value, label in order.transitions if value == "cancelled"]
     tabs = [{"value": "", "label": "Todos", "count": all_count}] + [
         {"value": value, "label": label, "count": counts.get(value, 0)}
@@ -41,7 +43,7 @@ def owner_order_board(status, query, fulfillment, page_number, can_change):
 def change_preparation_status(pk, target, expected):
     with transaction.atomic():
         order = persistence.lock_order(pk)
-        if (settings.MP_ENABLED or persistence.has_payment_attempts(order)) and order.payment_status != "paid" and target != "cancelled":
+        if ((settings.MP_ENABLED and not order.manual) or persistence.has_payment_attempts(order)) and order.payment_status != "paid" and target != "cancelled":
             raise PreparationError("El pago debe estar confirmado antes de preparar el pedido.")
         if expected != order.status:
             return order, False
