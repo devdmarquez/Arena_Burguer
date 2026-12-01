@@ -5,6 +5,20 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 
+class StoreSettings(models.Model):
+    holiday_enabled = models.BooleanField("Activar versión navideña", default=True)
+
+    class Meta:
+        verbose_name = "Configuración de la tienda"
+        verbose_name_plural = "Configuración de la tienda"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(pk=1), name="single_store_settings"),
+        ]
+
+    def __str__(self):
+        return "Apariencia de la tienda"
+
+
 class DiscountedPrice(models.Model):
     discount_active = models.BooleanField("descuento activo", default=False)
     discount_percent = models.PositiveSmallIntegerField("descuento (%)", default=0,

@@ -13,6 +13,7 @@ from .shipping import MAX_DELIVERY_DISTANCE, delivery_quote, origin
 from .cart import CartError, summary, update_cart
 from .carousel import featured_burgers
 from .orders import CheckoutError, place_order, resolve_checkout
+from .storefront import theme_context
 from . import persistence
 
 from .models import Product
@@ -59,6 +60,7 @@ def index(request):
                          + (storefront / 'carousel.js').read_bytes()
                          + (storefront / 'tailwind.min.css').read_bytes()).hexdigest()[:12]
     return render(request, "menu/index.html", {
+        **theme_context(),
         "burgers": burgers, "products": products, "product_groups": product_groups,
         "data": data, "app_version": app_version,
         "whatsapp_number": settings.WHATSAPP_NUMBER,
@@ -71,6 +73,7 @@ def index(request):
 def about(request):
     motion = settings.BASE_DIR / "menu" / "static" / "menu" / "motion.css"
     return render(request, "menu/about.html", {
+        **theme_context(),
         "about_photos": persistence.about_photos(),
         "whatsapp_number": settings.WHATSAPP_NUMBER,
         "store_address": settings.STORE_ADDRESS,

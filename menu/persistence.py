@@ -2,7 +2,11 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 
-from .models import AboutPhoto, Aderezo, Burger, Extra, Order, OrderItem, Product
+from .models import AboutPhoto, Aderezo, Burger, Extra, Order, OrderItem, Product, StoreSettings
+
+
+def holiday_enabled():
+    return StoreSettings.objects.filter(pk=1, holiday_enabled=True).exists()
 
 
 def burgers():

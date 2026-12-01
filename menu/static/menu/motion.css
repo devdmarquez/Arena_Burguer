@@ -248,3 +248,56 @@ body:has(#modal-root #overlay) .whatsapp-contact{display:none}
   #checkout-location #delivery-quote{display:none}
   #delivery-feedback:empty{display:none}
 }
+
+.arena-holiday-pine { display: none; }
+.arena-holiday .arena-holiday-pine {
+  display: grid;
+  position: relative;
+  place-items: center;
+  height: 32px;
+  margin-top: clamp(24px, 4vw, 42px);
+  background: linear-gradient(90deg, transparent, #d2a66055 40% 60%, transparent) center / 100% 1px no-repeat;
+  pointer-events: none;
+}
+.arena-holiday-pine span {
+  position: relative;
+  isolation: isolate;
+  width: 112px;
+  height: 28px;
+  background:
+    radial-gradient(circle at 29% 53%, #fff0c5 0 2px, #f4aa5266 3px, transparent 8px),
+    radial-gradient(circle at 50% 42%, #ffdfa2 0 2px, #f4aa5266 3px, transparent 8px),
+    radial-gradient(circle at 71% 55%, #fff0c5 0 2px, #f4aa5266 3px, transparent 8px);
+}
+.arena-holiday-pine span::before, .arena-holiday-pine span::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px 48% 4px 0;
+  background:
+    linear-gradient(#96754d, #96754d) center / 100% 1px no-repeat,
+    repeating-linear-gradient(35deg, #4e7857 0 1px, transparent 2px 5px) top / 100% 50% no-repeat,
+    repeating-linear-gradient(-35deg, #365940 0 1px, transparent 2px 5px) bottom / 100% 50% no-repeat;
+  clip-path: polygon(0 43%, 18% 22%, 48% 0, 100% 43%, 100% 60%, 52% 100%, 26% 78%);
+  transform: rotate(8deg);
+}
+.arena-holiday-pine span::after { inset: 4px 0 4px 48%; transform: scaleX(-1) rotate(8deg); }
+.about-page.arena-holiday {
+  background:
+    radial-gradient(circle at 10% 160px, #ffe1a56b 0, #ffb45326 5px, transparent 16px),
+    radial-gradient(circle at 93% 220px, #ffcc8270 0, #f49b3928 8px, transparent 24px),
+    radial-gradient(circle at 83% 96px, #ffdc9d66 0, #edaf4b28 4px, transparent 13px),
+    radial-gradient(ellipse 60% 550px at 100% 0, #234539b3, transparent),
+    radial-gradient(ellipse 58% 620px at 0 18%, #49301e7a, transparent),
+    #0d1117;
+}
+.about-page.arena-holiday .about-header { border-bottom-color: #d2a66055; }
+.about-page.arena-holiday .about-main-photo { border-color: #e4bc7b55; }
+.about-page.arena-holiday .about-contact {
+  border-color: #d2a66044;
+  background: linear-gradient(115deg, #173129, #141a23 72%);
+}
+.about-page.arena-holiday .arena-holiday-pine {
+  margin: 0 auto 24px;
+  width: min(70%, 560px);
+}

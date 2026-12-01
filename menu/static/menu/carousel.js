@@ -61,8 +61,9 @@
   function schedule() {
     clearTimeout(timer);
     if (!stopped && !hovered && !document.hidden && !hero.matches(':focus-within')) {
-      // La intro revela el logo a los 6,35 s. Dejarlo visible al menos 4 s.
-      const delay = intro.classList.contains('is-intro-playing') ? 10400 : 8000;
+      // Dejar visible el logo completo al menos 4 s tras su aparición.
+      const introDelay = hero.closest('.arena-holiday') ? 13900 : 10400;
+      const delay = intro.classList.contains('is-intro-playing') ? introDelay : 8000;
       timer = setTimeout(() => show(index + 1), delay);
     }
   }

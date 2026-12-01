@@ -1,7 +1,18 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Aderezo, Burger, Extra, Product, Order, OrderItem, PaymentAttempt, AboutPhoto
+from .models import Aderezo, Burger, Extra, Product, Order, OrderItem, PaymentAttempt, AboutPhoto, StoreSettings
+
+
+@admin.register(StoreSettings)
+class StoreSettingsAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "holiday_enabled")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(AboutPhoto)

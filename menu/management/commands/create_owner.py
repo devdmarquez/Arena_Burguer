@@ -35,7 +35,7 @@ class Command(BaseCommand):
                 user.full_clean(exclude=["password"])
             except ValidationError as exc:
                 raise CommandError(" ".join(exc.messages)) from exc
-        codes = {"view_order", "change_order"}
+        codes = {"view_order", "change_order", "view_storesettings", "change_storesettings"}
         codes.update(f"{action}_{model}" for model in ("burger", "aderezo", "extra", "product", "aboutphoto")
                      for action in ("add", "change", "delete", "view"))
         with transaction.atomic():

@@ -131,3 +131,7 @@ class OwnerPanelTests(TestCase):
         self.assertFalse(user.is_superuser)
         self.client.force_login(user)
         self.assertEqual(self.client.get(self.url).status_code, 200)
+        appearance_url = reverse("admin:menu_storesettings_change", args=[1])
+        self.assertEqual(self.client.get(appearance_url).status_code, 200)
+        self.assertEqual(self.client.post(appearance_url, {"_save": "Guardar"}).status_code, 302)
+        self.assertContains(self.client.get(reverse("index")), "menu/logo.jpeg")

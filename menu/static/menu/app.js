@@ -88,7 +88,6 @@
       if (!response.ok) throw new Error(result.error || "No se pudo actualizar el carrito.");
       cart = result;
       updateCount();
-      if (payload.action === "add") message("Producto agregado al carrito.");
       return true;
     } catch (error) {
       message(error.message || "No hay conexión. Intentá de nuevo.");
@@ -313,7 +312,9 @@
         <div role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1" class="modal-panel flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#141a23] shadow-2xl sm:rounded-3xl">
           <div class="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-4">
             <div>
-              <h3 id="modal-title" class="text-xl font-extrabold uppercase">${esc(title)}</h3>
+              <h3 id="modal-title" class="text-xl font-extrabold uppercase">${title.toLowerCase() === "arena burger"
+                ? `<span class="arena-wordmark-initial">${esc(title[0])}<span class="arena-wordmark-hat arena-modal-hat" aria-hidden="true"><i></i></span></span>${esc(title.slice(1))}`
+                : esc(title)}</h3>
               ${subtitle ? `<p class="text-sm text-white/60">${esc(subtitle)}</p>` : ""}
             </div>
             <button id="close-btn" aria-label="Cerrar" class="rounded-full p-2 text-white/60 hover:bg-white/10 hover:text-white">✕</button>
