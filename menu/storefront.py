@@ -6,5 +6,6 @@ def theme_context():
     return {
         "holiday_enabled": holiday,
         "store_logo": "menu/logo-navidad.png" if holiday else "menu/logo.jpeg",
-        "store_logo_type": "image/png" if holiday else "image/jpeg",
+        "store_logo_small": "menu/logo-navidad-96.webp" if holiday else "menu/logo-96.webp",
+        "store_logo_large": "menu/logo-navidad-640.webp" if holiday else "menu/logo-640.webp",
     }

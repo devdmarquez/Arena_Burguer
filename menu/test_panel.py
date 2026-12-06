@@ -55,6 +55,14 @@ class OwnerPanelTests(TestCase):
         self.assertContains(self.client.get(self.url, {"fulfillment": "delivery"}), "No hay pedidos")
         self.assertEqual(self.client.get(self.url, {"status": "invalid"}).status_code, 400)
 
+    def test_board_counts_all_orders_with_the_same_status(self):
+        self.client.force_login(self.owner)
+        Order.objects.create(customer_name="Segundo cliente", phone="000", fulfillment="pickup",
+                             products_total=9000, delivery_fee=0, total=9000)
+        tabs = self.client.get(self.url).context["tabs"]
+        counts = {tab["value"]: tab["count"] for tab in tabs}
+        self.assertEqual((counts[""], counts["new"]), (2, 2))
+
     def test_state_sequence_does_not_mark_payment_as_paid(self):
         self.client.force_login(self.owner)
         for previous, following in (("new", "preparing"), ("preparing", "ready"), ("ready", "completed")):

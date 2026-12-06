@@ -32,6 +32,14 @@ class CartTests(TestCase):
         self.assertEqual(self.client.get(self.url).json(), result)
         self.assertEqual(Client().get(self.url).json()["items"], [])
 
+    def test_cart_queries_do_not_grow_with_each_customization(self):
+        from .cart import summary
+        row = {"burger_id": self.burger.pk, "qty": 1, "extras": [self.extra.pk],
+               "aderezos": [self.sauce.pk], "notes": ""}
+        with self.assertNumQueries(4):
+            result = summary({"cart": {str(i): row for i in range(10)}})
+        self.assertEqual(result["total"], 87000)
+
     def test_prices_are_calculated_on_server_and_refreshed(self):
         result = self.add(price=1, unit_price=1, subtotal=1).json()
         self.assertEqual(result["total"], 17400)
@@ -234,6 +242,22 @@ class BurgerPhotoTests(TestCase):
         self.burger.refresh_from_db()
         self.assertEqual(self.burger.photo.name, path)
         self.assertContains(self.client.get(self.url), "Vista previa")
+
+    def test_admin_upload_generates_lightweight_catalog_sources(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        output = BytesIO()
+        Image.new("RGB", (850, 600), "red").save(output, format="JPEG")
+        response = self.save_admin(photo=SimpleUploadedFile("burger.jpg", output.getvalue(), content_type="image/jpeg"))
+        self.assertEqual(response.status_code, 302)
+        self.burger.refresh_from_db()
+        photo = self.burger.photo
+        for width in (384, 768):
+            filename = f"previews/{photo.name}.{width}.webp"
+            with photo.storage.open(filename, "rb") as source, Image.open(source) as preview:
+                self.assertEqual((preview.width, preview.format), (width, "WEBP"))
+            self.assertContains(self.client.get(reverse("index")), photo.storage.url(filename))
 
     def test_replacement_has_new_url_and_clear_shows_placeholder(self):
         self.save_admin(photo=self.photo())

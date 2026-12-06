@@ -13,7 +13,7 @@
           <span class="arena-intro-wordmark"><span class="arena-wordmark-initial">A<span class="arena-wordmark-hat" aria-hidden="true"><i></i></span></span>rena <span class="arena-intro-accent">Burger</span><span class="arena-wordmark-spark" aria-hidden="true"></span></span>
           <div class="arena-intro-reveal">
             <canvas class="arena-intro-fire" width="320" height="300"></canvas>
-            <img src="{% static store_logo %}" alt="" width="1254" height="1254" fetchpriority="high">
+            <img srcset="{% static store_logo_large %}" src="{% static store_logo %}" alt="" width="1254" height="1254" fetchpriority="high">
           </div>
         </div>
         <p class="arena-holiday-greeting">¡Felices fiestas de parte de Arena Burger!</p>
@@ -23,7 +23,7 @@
     </div>
     {% for burger in carousel_burgers %}
     <div class="arena-slide" data-arena-slide hidden>
-      {% if burger.photo %}<img src="{{ burger.photo.url }}" alt="" loading="lazy" decoding="async">{% else %}<img src="{% static store_logo %}" alt="" loading="lazy" decoding="async">{% endif %}
+      {% if burger.photo %}<img src="{{ burger.photo.url }}" alt="" loading="lazy" decoding="async">{% else %}<img srcset="{% static store_logo_large %}" src="{% static store_logo %}" alt="" loading="lazy" decoding="async">{% endif %}
       <div class="arena-slide-copy">
         <h2>{{ burger.name }}</h2>
         <p>{% if burger.has_discount %}{{ burger.discount_percent }}% de descuento · <del>${{ burger.price|floatformat:"0g" }}</del> {% endif %}<strong>${{ burger.sale_price|floatformat:"0g" }}</strong></p>
@@ -32,7 +32,7 @@
     </div>
     {% endfor %}
     <div class="arena-slide arena-slide-team" data-arena-slide hidden>
-      {% if team_photo %}<img src="{{ team_photo.photo.url }}" alt="" loading="lazy" decoding="async">{% else %}<img src="{% static store_logo %}" alt="" loading="lazy" decoding="async">{% endif %}
+      {% if team_photo %}<img src="{{ team_photo.photo.url }}" alt="" loading="lazy" decoding="async">{% else %}<img srcset="{% static store_logo_large %}" src="{% static store_logo %}" alt="" loading="lazy" decoding="async">{% endif %}
       <div class="arena-slide-copy">
         <h2>Detrás de Arena</h2>
         <p>Conocé a quienes se ponen la camiseta.</p>

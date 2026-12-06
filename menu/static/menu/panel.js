@@ -3,6 +3,13 @@
   const feedback = document.getElementById('board-feedback');
   const fullscreen = document.getElementById('fullscreen');
   if (!toggle || !feedback) return;
+  const filters = document.querySelector('.board-filters');
+  const narrow = matchMedia('(max-width: 639px)');
+  function updateFilters() {
+    filters.open = !narrow.matches || Boolean(filters.querySelector('#q').value || filters.querySelector('#fulfillment').value);
+  }
+  updateFilters();
+  narrow.addEventListener('change', updateFilters);
   let refreshing = false;
   let refreshController;
   let keyboardNavigation = false;

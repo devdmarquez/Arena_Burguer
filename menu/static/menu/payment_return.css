@@ -1,0 +1,51 @@
+body {
+  margin: 0;
+  background: #0d1117;
+  color: #fff6e9;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+.receipt {
+  box-sizing: border-box;
+  max-width: 32rem;
+  margin: clamp(1rem, 8vh, 5rem) auto;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: #191d24;
+  border-top: 3px solid #ff812b;
+}
+.receipt header, .receipt-total { display: flex; align-items: center; gap: 1rem; }
+.receipt img { border-radius: 50%; }
+.receipt h1 { font-size: 1.1rem; }
+.receipt h2 { margin: 1.5rem 0 .5rem; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; }
+.receipt p { margin: .6rem 0 1rem; }
+.receipt .receipt-total {
+  justify-content: space-between;
+  margin: 1.5rem 0;
+  padding: .85rem 0;
+  border-block: 1px solid #ffffff29;
+}
+.receipt-total strong { color: #ffab70; font-size: 1.3rem; }
+.receipt form { margin: .55rem 0; }
+.receipt button, .receipt a {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: .8rem 1rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  text-align: center;
+  text-decoration: none;
+  font: 700 1rem/1.35 system-ui, sans-serif;
+  color: #0d1117;
+  background: #ff812b;
+  cursor: pointer;
+}
+.receipt .secondary, .receipt:has(#retry, .primary) form:not(#retry) button {
+  background: transparent;
+  border-color: #ffffff42;
+  color: #fff6e9;
+}
+.receipt :focus-visible { outline: 2px solid #ffab70; outline-offset: 3px; }
+.receipt button:disabled { opacity: .65; }
+.receipt .error { color: #ffbb89; }
+.receipt .error:empty { display: none; }
+@media (max-width: 550px) { .receipt { margin-inline: 1rem; } }

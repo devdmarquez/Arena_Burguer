@@ -47,6 +47,8 @@ class DiscountedPrice(models.Model):
 
 
 class Burger(DiscountedPrice):
+    preview_widths = (384, 768)
+
     carousel_enabled = models.BooleanField("mostrar en el carrusel", default=False)
     carousel_offer_only = models.BooleanField("solo con descuento activo", default=False,
                                               help_text="Oculta la placa cuando termina el descuento.")
@@ -98,6 +100,8 @@ class Extra(DiscountedPrice):
 
 
 class Product(DiscountedPrice):
+    preview_widths = (128, 256)
+
     class Category(models.TextChoices):
         DRINK = "drink", "Bebida"
         SIDE = "side", "Acompañamiento"
@@ -132,6 +136,8 @@ class Product(DiscountedPrice):
 
 
 class AboutPhoto(models.Model):
+    preview_widths = (480, 960)
+
     caption = models.CharField("texto que acompaña la foto", max_length=300, blank=True,
                                help_text="Una frase breve para contar lo que se ve en la imagen.")
     title = models.CharField("descripción de la foto", max_length=120,

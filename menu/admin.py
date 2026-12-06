@@ -1,4 +1,5 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from .images import prepare_previews
 from django.utils.html import format_html
 
 from .models import Aderezo, Burger, Extra, Product, Order, OrderItem, PaymentAttempt, AboutPhoto, StoreSettings
@@ -15,8 +16,19 @@ class StoreSettingsAdmin(admin.ModelAdmin):
         return False
 
 
+class PhotoPreviewAdminMixin:
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if "photo" in form.changed_data and obj.photo:
+            try:
+                prepare_previews(obj.photo, obj.preview_widths)
+            except OSError:
+                self.message_user(request, "Foto guardada. Se usará la original hasta regenerar las miniaturas.",
+                                  level=messages.WARNING)
+
+
 @admin.register(AboutPhoto)
-class AboutPhotoAdmin(admin.ModelAdmin):
+class AboutPhotoAdmin(PhotoPreviewAdminMixin, admin.ModelAdmin):
     list_display = ("title", "active", "order")
     list_editable = ("active", "order")
     list_filter = ("active",)
@@ -29,7 +41,7 @@ class PricingAdmin(admin.ModelAdmin):
 
 
 @admin.register(Burger)
-class BurgerAdmin(PricingAdmin):
+class BurgerAdmin(PhotoPreviewAdminMixin, PricingAdmin):
     list_display = ("name", "photo_preview", "price", "discount_active", "discount_percent", "final_price", "available", "order",
                     "carousel_enabled", "carousel_offer_only", "carousel_order")
     list_editable = ("price", "discount_active", "discount_percent", "available", "order",
@@ -51,7 +63,7 @@ class AderezoAdmin(admin.ModelAdmin):
 
 
 @admin.register(Product)
-class ProductAdmin(PricingAdmin):
+class ProductAdmin(PhotoPreviewAdminMixin, PricingAdmin):
     list_display = ("name", "category", "price", "discount_active", "discount_percent", "final_price", "available", "suggested", "order")
     list_editable = ("price", "discount_active", "discount_percent", "available", "suggested", "order")
     list_filter = ("category", "available", "suggested")

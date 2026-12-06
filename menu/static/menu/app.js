@@ -106,16 +106,17 @@
 
   async function addToCart(button, payload) {
     if (busy) return false;
-    const label = button.textContent;
     button.disabled = true;
-    button.textContent = "Agregando…";
+    button.setAttribute("aria-busy", "true");
     try {
       return await changeCart({ action: "add", ...payload });
     } finally {
-      button.textContent = label;
+      button.removeAttribute("aria-busy");
       button.disabled = false;
     }
   }
+
+  let dialogRevision = 0;
 
   function openCart() {
     const rows = cart.items.map((item) => `
@@ -160,12 +161,12 @@
     });
     root.querySelectorAll("[data-remove]").forEach((btn) => {
       btn.onclick = async () => {
-        if (await changeCart({ action: "remove", id: btn.dataset.remove })) openCart();
+        if (await changeCart({ action: "remove", id: btn.dataset.remove }) && btn.isConnected && !btn.closest(".modal-closing")) openCart();
       };
     });
     const clear = document.getElementById("clear-cart");
     if (clear) clear.onclick = async () => {
-      if (await changeCart({ action: "clear" })) openCart();
+      if (await changeCart({ action: "clear" }) && clear.isConnected && !clear.closest(".modal-closing")) openCart();
     };
     document.getElementById("continue-cart").onclick = async (event) => {
       if (busy) return;
@@ -218,7 +219,8 @@
   document.getElementById("cart-button").onclick = async () => {
     if (busy) return;
     busy = true;
-    try { await refreshCart(); openCart(); }
+    const revision = dialogRevision;
+    try { await refreshCart(); if (revision === dialogRevision) openCart(); }
     catch (error) { message(error.message); }
     finally { busy = false; }
   };
@@ -247,27 +249,45 @@
         const name = cart.suggestions.find((product) => product.id === Number(button.dataset.suggest)).name;
         button.disabled = true;
         if (await changeCart({ action: "add", product_type: "product", product_id: Number(button.dataset.suggest), qty: 1 })) {
+          if (!button.isConnected || button.closest(".modal-closing")) return;
           openSuggestions();
           document.getElementById("suggestion-feedback").textContent = `${name} se agregó al carrito.`;
         } else button.disabled = false;
       };
     });
-    document.getElementById("skip-suggestions").onclick = async () => {
+    document.getElementById("skip-suggestions").onclick = async (event) => {
+      const button = event.currentTarget;
       if (busy) return;
-      try { await refreshCart(); if (cart.can_continue) openAddress(); else openCart(); }
-      catch (error) { message(error.message); }
+      const revision = dialogRevision;
+      button.disabled = true;
+      busy = true;
+      try {
+        await refreshCart();
+        if (revision !== dialogRevision) return;
+        if (cart.can_continue) openAddress();
+        else openCart();
+      } catch (error) {
+        if (revision === dialogRevision) message(error.message);
+      } finally {
+        busy = false;
+        if (button.isConnected) button.disabled = false;
+      }
     };
-    document.getElementById("back-to-cart").onclick = () => { if (!busy) openCart(); };
+    document.getElementById("back-to-cart").onclick = () => {
+      if (!busy || document.getElementById("skip-suggestions").disabled) openCart();
+    };
   }
 
   document.querySelectorAll('[data-product]').forEach((button) => {
     button.onclick = async () => {
-      if (await addToCart(button, { product_type: "product", product_id: Number(button.dataset.product), qty: 1 })) openCart();
+      const revision = dialogRevision;
+      if (await addToCart(button, { product_type: "product", product_id: Number(button.dataset.product), qty: 1 }) && revision === dialogRevision) openCart();
     };
   });
 
   function closeModal() {
     if (submittingOrder) return;
+    dialogRevision++;
     deliveryMap?.remove();
     deliveryMap = null;
     const overlay = root.firstElementChild;
@@ -292,7 +312,7 @@
     if (e.key === "Tab") {
       const panel = root.querySelector(".modal-panel");
       if (!panel) return;
-      const focusable = [...panel.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], select:not([disabled])')]
+      const focusable = [...panel.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], summary, select:not([disabled])')]
         .filter((el) => el.getClientRects().length);
       const first = focusable[0], last = focusable[focusable.length - 1];
       if (!first) { e.preventDefault(); return; }
@@ -302,6 +322,7 @@
   }
 
   function shell(title, subtitle, body) {
+    dialogRevision++;
     deliveryMap?.remove();
     deliveryMap = null;
     clearTimeout(closeTimer);
@@ -396,7 +417,7 @@
         </section>
         <section class="customize-extras">
           <h4 class="mb-2 font-bold uppercase text-orange-500">Aclaraciones</h4>
-          <textarea id="notes" rows="2" maxlength="500" placeholder="Ej: sin cebolla, bien cocida..." class="${inputCls}">${esc(state.notes)}</textarea>
+          <textarea aria-label="Aclaraciones para la cocina" id="notes" rows="2" maxlength="500" placeholder="Ej: sin cebolla, bien cocida..." class="${inputCls}">${esc(state.notes)}</textarea>
         </section>
       </div>
       <div class="customize-next border-t border-white/10 px-6 py-4">
@@ -405,9 +426,9 @@
       <div class="customize-actions flex shrink-0 items-center gap-4 border-t border-white/10 px-6 py-4">
         <button type="button" id="customize-back" class="customize-back rounded-full border border-white/15 px-4 py-2 text-sm font-semibold">Volver a aderezos</button>
         <div class="flex items-center rounded-full border border-white/15">
-          <button type="button" id="minus" class="h-10 w-10 text-xl hover:text-orange-500">−</button>
+          <button type="button" id="minus" aria-label="Restar una hamburguesa" class="h-10 w-10 text-xl hover:text-orange-500">−</button>
           <span id="qty" class="w-8 text-center font-bold">${state.qty}</span>
-          <button type="button" id="plus" class="h-10 w-10 text-xl hover:text-orange-500">+</button>
+          <button type="button" id="plus" aria-label="Sumar una hamburguesa" class="h-10 w-10 text-xl hover:text-orange-500">+</button>
         </div>
         <button type="button" id="confirm1" class="flex-1 rounded-full bg-orange-500 py-3 font-bold uppercase tracking-wide text-black transition hover:bg-orange-400">
           Agregar al carrito · <span id="total1">${money(total())}</span>
@@ -464,6 +485,34 @@
   }
 
   /* ---------- Paso 2: dirección ---------- */
+  // Cada recurso conserva su propia promesa para reintentar solo el que falló.
+  const mapResources = new Map();
+  function loadMapResource(filename, integrity) {
+    if (mapResources.has(filename)) return mapResources.get(filename);
+    const url = 'https://unpkg.com/leaflet@1.9.4/dist/' + filename;
+    const css = filename.endsWith('.css');
+    const element = document.createElement(css ? 'link' : 'script');
+    if (css) {
+      element.rel = 'stylesheet';
+      element.href = url;
+    } else {
+      element.src = url;
+    }
+    element.integrity = integrity;
+    element.crossOrigin = 'anonymous';
+    const ready = new Promise((resolve, reject) => {
+      element.onload = resolve;
+      element.onerror = () => {
+        element.remove();
+        mapResources.delete(filename);
+        reject(new Error('No se pudo cargar el mapa.'));
+      };
+    });
+    mapResources.set(filename, ready);
+    document.head.append(element);
+    return ready;
+  }
+
   function openAddress() {
     const d = delivery;
     let mobileStep = 1;
@@ -509,6 +558,8 @@
               <p id="checkout-location-title" class="font-semibold" tabindex="-1">Confirmá dónde querés recibir</p>
               <p class="checkout-desktop text-sm text-white/80">Marcá la entrada en el mapa o usá tu ubicación si estás ahí. Después tocá <strong>Calcular envío</strong> para poder continuar.</p>
               <p class="checkout-mobile text-sm text-white/80">Tocá la entrada en el mapa o usá tu ubicación si estás ahí.</p>
+              <div id="map-status" role="status"></div>
+              <button id="map-retry" type="button" hidden>Reintentar mapa</button>
               <div id="delivery-map" aria-label="Ubicación de entrega"></div>
               <div class="delivery-location-actions">
                 <button type="button" id="delivery-gps">Usar mi ubicación</button>
@@ -583,10 +634,36 @@
       sync();
     }
 
-    function showMap() {
-      if (!window.L || !mapElement.isConnected || !mapElement.offsetHeight) return;
+    let mapLoading = false;
+    const mapStatus = document.getElementById('map-status');
+    const retryMap = document.getElementById('map-retry');
+    retryMap.onclick = () => {
+      retryMap.hidden = true;
+      showMap();
+    };
+    async function showMap() {
+      if (mapLoading || !retryMap.hidden || !mapElement.isConnected || !mapElement.offsetHeight) return;
       if (!deliveryMap) {
-        deliveryMap = L.map(mapElement, {scrollWheelZoom: false}).setView(DATA.shipping.origin, 14);
+        mapLoading = true;
+        mapStatus.textContent = 'Cargando mapa…';
+        try {
+          await Promise.all([
+            loadMapResource('leaflet.css', 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='),
+            loadMapResource('leaflet.js', 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='),
+          ]);
+        } catch {
+          mapStatus.textContent = 'El mapa no cargó. Podés reintentar o usar tu ubicación.';
+          retryMap.hidden = false;
+          return;
+        } finally {
+          mapLoading = false;
+        }
+        if (!mapElement.isConnected || !mapElement.offsetHeight) return;
+        mapStatus.textContent = '';
+      }
+      if (!deliveryMap) {
+        const center = point ? [Number(point.latitude), Number(point.longitude)] : DATA.shipping.origin;
+        deliveryMap = L.map(mapElement, {scrollWheelZoom: false}).setView(center, point ? 17 : 14);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(deliveryMap);
         L.circle(DATA.shipping.origin, {radius: DATA.shipping.max_distance, color: '#f97316', fillOpacity: .06}).addTo(deliveryMap);
@@ -780,7 +857,7 @@
             <p class="font-bold text-orange-400">Total: ${money(result.total)}</p>
             ${result.payment_start_url ? '<button type="button" id="open-payment" class="w-full rounded-full bg-orange-500 py-3 font-bold text-black">Continuar en Mercado Pago</button><p id="payment-error" role="alert" class="text-sm text-orange-400"></p>' : '<p class="text-sm text-white/60">El pago online aún no está disponible.</p>'}
           </div>
-          <div class="border-t border-white/10 px-6 py-4"><button type="button" id="order-done" class="w-full rounded-full bg-orange-500 py-3 font-bold text-black">Volver al menú</button></div>`);
+          <div class="border-t border-white/10 px-6 py-4"><button type="button" id="order-done" class="w-full rounded-full py-3 font-bold ${result.payment_start_url ? 'border border-white/15' : 'bg-orange-500 text-black'}">Volver al menú</button></div>`);
         document.getElementById("order-done").onclick = closeModal;
         if (result.payment_start_url) {
           const launch = async () => {

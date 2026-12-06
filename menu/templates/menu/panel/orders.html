@@ -9,12 +9,14 @@
 </div>
 <p class="muted top-description">Los más recientes primero. Tocá una tarjeta para ver el detalle y gestionar el pedido.</p>
 <p id="board-feedback" class="muted subnote" role="status">Actualización automática activa. Se pausa mientras ves un detalle.</p>
+<details class="board-filters" open><summary>Buscar y filtrar pedidos</summary>
 <form method="get" class="filters">
   <input type="hidden" name="status" value="{{ selected_status }}">
   <div class="search"><label for="q">Buscar pedido</label><input id="q" name="q" value="{{ query }}" maxlength="100" placeholder="Número, nombre o teléfono"></div>
   <div class="mode"><label for="fulfillment">Modalidad</label><select name="fulfillment" id="fulfillment"><option value="">Todas</option><option value="pickup" {% if fulfillment == 'pickup' %}selected{% endif %}>Retiro en el local</option><option value="delivery" {% if fulfillment == 'delivery' %}selected{% endif %}>Entrega a domicilio</option></select></div>
   <button class="btn btn-primary" type="submit">Buscar</button><a class="btn" href="{% url 'owner_orders' %}">Limpiar</a>
 </form>
+</details>
 <nav class="tabs" aria-label="Filtrar por preparación">
   {% for tab in tabs %}<a class="tab {% if selected_status == tab.value %}active{% endif %}" {% if selected_status == tab.value %}aria-current="page"{% endif %} href="{% querystring status=tab.value page=None %}">{{ tab.label }}<span>{{ tab.count }}</span></a>{% endfor %}
 </nav>

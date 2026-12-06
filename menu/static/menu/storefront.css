@@ -313,3 +313,40 @@
   .arena-slide-copy { padding: 30px 48px 88px; }
   .arena-slide-copy p { margin: 16px auto; }
 }
+
+/* En teléfonos angostos la marca y el carrito comparten siempre la primera fila. */
+@media (max-width: 700px) {
+  .storefront > header > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 8px;
+    padding: 6px 14px 0;
+  }
+  .storefront > header a[href="#inicio"] { gap: 7px; }
+  .storefront > header a[href="#inicio"] img { width: 32px; height: 32px; }
+  .storefront > header a[href="#inicio"] > span { font-size: 1rem; letter-spacing: .025em; }
+  .storefront > header nav { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .storefront > header nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  #cart-button { min-height: 44px; padding-inline: 12px; }
+}
+.arena-burger-grid .arena-item-photo { aspect-ratio: 3 / 2; object-position: center 48%; }
+.arena-burger-grid .arena-item-order { border-top: 1px solid var(--arena-line); align-items: center; }
+.arena-burger-grid .arena-item-description { margin-bottom: 8px; }
+.arena-burger-grid .arena-item-order button { background: var(--arena-fire); color: var(--arena-ink); }
+.arena-burger-grid .arena-item-order button:hover { background: #ff9d55; }
+#map-status:empty { display: none; }
+#map-status { color: #d3c8bd; font-size: .9rem; }
+#map-retry { color: var(--arena-fire); text-decoration: underline; min-height: 44px; }
+#map-retry[hidden] { display: none; }
+button[aria-busy="true"] { position: relative; }
+button[aria-busy="true"]::after {
+  content: "Agregando…";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: #0d1117;
+  background: var(--arena-fire);
+}

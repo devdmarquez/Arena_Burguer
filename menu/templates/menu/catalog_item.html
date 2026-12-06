@@ -1,6 +1,8 @@
+{% load menu_photos %}
 <article class="arena-card {% if customizable %}burger-card{% else %}product-card{% endif %}">
   {% if item.photo %}
-    <img class="arena-item-photo" src="{{ item.photo.url }}" alt="" loading="lazy" decoding="async">
+    {% if customizable %}{% photo_sources item.photo 384 768 as sources %}{% else %}{% photo_sources item.photo 128 256 as sources %}{% endif %}
+    <img class="arena-item-photo" src="{{ item.photo.url }}" {% if sources %}srcset="{{ sources }}" sizes="{% if customizable %}(min-width: 1100px) 420px, (min-width: 640px) 46vw, 94vw{% else %}104px{% endif %}"{% endif %} alt="" loading="lazy" decoding="async">
   {% elif customizable %}
     <div class="arena-item-photo arena-photo-placeholder">Foto próximamente</div>
   {% endif %}

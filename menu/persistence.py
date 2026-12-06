@@ -29,30 +29,23 @@ def about_photos():
     return AboutPhoto.objects.filter(active=True)[:6]
 
 
-def available_selection(model, ids):
-    return list(model.objects.filter(pk__in=ids, available=True).order_by("pk"))
-
-
-def available_burger(pk):
-    return burgers().filter(pk=pk).first()
-
-
-def available_product(pk):
-    return products().filter(pk=pk).first()
-
-
-def cart_item(data):
-    if data.get("product_type") == "product":
-        return Product.objects.get(pk=data["product_id"])
-    return Burger.objects.get(pk=data["burger_id"])
-
-
-def cart_extras(ids):
-    return list(Extra.objects.filter(pk__in=ids).order_by("pk"))
-
-
-def aderezo_names(ids):
-    return list(Aderezo.objects.filter(pk__in=ids).order_by("pk").values_list("name", flat=True))
+def cart_catalog(rows):
+    burger_ids, product_ids, sauce_ids, extra_ids = set(), set(), set(), set()
+    for row in rows:
+        if type(row.get("product_id")) is int:
+            product_ids.add(row["product_id"])
+        if type(row.get("burger_id")) is int:
+            burger_ids.add(row["burger_id"])
+        for field, selected in (("aderezos", sauce_ids), ("extras", extra_ids)):
+            ids = row.get(field)
+            if isinstance(ids, list):
+                selected.update(pk for pk in ids if type(pk) is int)
+    return {
+        "burgers": burgers().in_bulk(burger_ids),
+        "products": products().in_bulk(product_ids),
+        "aderezos": aderezos().in_bulk(sauce_ids),
+        "extras": extras().in_bulk(extra_ids),
+    }
 
 
 def suggested_products(included):
@@ -98,7 +91,7 @@ def owner_order_page(status, query, fulfillment, page_number):
         if query.isascii() and query.isdigit() and len(query) < 19:
             search |= Q(pk=int(query))
         orders_qs = orders_qs.filter(search)
-    counts = dict(orders_qs.values("status").annotate(count=Count("id")).values_list("status", "count"))
+    counts = dict(orders_qs.order_by().values("status").annotate(count=Count("id")).values_list("status", "count"))
     if status:
         orders_qs = orders_qs.filter(status=status)
     page = Paginator(orders_qs, 36).get_page(page_number)

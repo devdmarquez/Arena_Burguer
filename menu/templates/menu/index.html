@@ -4,9 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arena Burger</title>
-  <link rel="icon" type="{{ store_logo_type }}" href="{% static store_logo %}" />
+  <link rel="icon" type="image/webp" href="{% static store_logo_small %}" />
   <link rel="stylesheet" href="{% static 'menu/tailwind.min.css' %}?v={{ app_version }}">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="{% static 'menu/motion.css' %}?v={{ app_version }}">
   <link rel="stylesheet" href="{% static 'menu/storefront.css' %}?v={{ app_version }}">
   <script defer src="{% static 'menu/carousel.js' %}?v={{ app_version }}"></script>
@@ -15,7 +14,7 @@
   <header class="sticky top-0 z-10 border-b border-white/10 bg-[#0d1117]/90 backdrop-blur">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
       <a href="#inicio" class="flex items-center gap-3">
-        <img src="{% static store_logo %}" alt="Arena Burger" class="h-12 w-12 rounded-full object-cover" />
+        <img srcset="{% static store_logo_small %}" src="{% static store_logo %}" alt="Arena Burger" class="h-12 w-12 rounded-full object-cover" />
         <span class="text-xl font-extrabold uppercase tracking-wider"><span class="arena-wordmark-initial">A<span class="arena-wordmark-hat arena-header-hat" aria-hidden="true"><i></i></span></span>rena <span class="text-orange-500">Burger</span></span>
       </a>
       <nav class="order-last flex w-full justify-center gap-8 text-sm font-semibold uppercase tracking-wide text-white/80 sm:order-none sm:w-auto">
@@ -42,7 +41,6 @@
   <script id="cart-url" type="application/json">"{% url 'cart' %}"</script>
   <script id="checkout-url" type="application/json">"{% url 'checkout' %}"</script>
   {{ data|json_script:"menu-data" }}
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="{% static 'menu/app.js' %}?v={{ app_version }}"></script>
 </body>
 </html>

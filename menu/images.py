@@ -1,9 +1,11 @@
+from io import BytesIO
 from pathlib import PurePath
+from django.core.files.base import ContentFile
 import uuid
 import warnings
 
 from django.core.exceptions import ValidationError
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 
 def burger_photo_path(instance, filename):
@@ -43,3 +45,30 @@ def validate_burger_photo(value):
         raise ValidationError("No se pudo leer la foto. Elegí una imagen JPG, PNG o WebP válida.") from exc
     finally:
         value.seek(0)
+
+
+# El nombre único del original cambia al reemplazarlo en administración.
+def preview_name(photo, width):
+    return f"previews/{photo.name}.{width}.webp"
+
+
+def prepare_previews(photo, widths):
+    missing = [width for width in widths if not photo.storage.exists(preview_name(photo, width))]
+    if not missing:
+        return
+    with photo.storage.open(photo.name, "rb") as source, Image.open(source) as uploaded:
+        image = ImageOps.exif_transpose(uploaded)
+        for width in missing:
+            if image.width < width:
+                continue
+            height = max(1, round(image.height * width / image.width))
+            preview = image.resize((width, height), Image.Resampling.LANCZOS)
+            stream = BytesIO()
+            preview.convert("RGBA" if "A" in preview.getbands() or "transparency" in preview.info else "RGB").save(
+                stream, format="WEBP", quality=82, method=6)
+            photo.storage.save(preview_name(photo, width), ContentFile(stream.getvalue()))
+
+
+def preview_url(photo, width):
+    name = preview_name(photo, width)
+    return photo.storage.url(name) if photo.storage.exists(name) else photo.url

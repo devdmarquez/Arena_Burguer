@@ -2,7 +2,7 @@
 from uuid import uuid4
 
 from . import persistence
-from .models import Aderezo, Extra
+from .images import preview_url
 
 
 class CartError(ValueError):
@@ -15,20 +15,22 @@ def quantity(value):
     return value
 
 
-def selection(model, ids):
+def selection(available, ids):
     if not isinstance(ids, list) or any(type(pk) is not int for pk in ids):
         raise CartError("La selección no es válida.")
-    objects = persistence.available_selection(model, ids)
-    if len(objects) != len(set(ids)):
+    keys = sorted(set(ids))
+    if any(key not in available for key in keys):
         raise CartError("Un aderezo o extra ya no está disponible. Revisá tu selección.")
-    return objects
+    return keys
 
 
-def normalize(data):
+def normalize(data, catalog=None):
+    if catalog is None:
+        catalog = persistence.cart_catalog([data])
     if data.get("product_type") == "product":
         if type(data.get("product_id")) is not int:
             raise CartError("Elegí un producto válido.")
-        product = persistence.available_product(data["product_id"])
+        product = catalog["products"].get(data["product_id"])
         if product is None:
             raise CartError("Este producto ya no está disponible o no tiene precio.")
         if data.get("aderezos") or data.get("extras"):
@@ -39,38 +41,40 @@ def normalize(data):
         raise CartError("El tipo de producto no es válido.")
     if type(data.get("burger_id")) is not int:
         raise CartError("Elegí una hamburguesa válida.")
-    burger = persistence.available_burger(data["burger_id"])
+    burger = catalog["burgers"].get(data["burger_id"])
     if burger is None:
         raise CartError("Esta hamburguesa ya no está disponible.")
-    aderezos = selection(Aderezo, data.get("aderezos", []))
-    extras = selection(Extra, data.get("extras", []))
+    aderezos = selection(catalog["aderezos"], data.get("aderezos", []))
+    extras = selection(catalog["extras"], data.get("extras", []))
     notes = data.get("notes", "")
     if not isinstance(notes, str) or len(notes) > 500:
         raise CartError("Las aclaraciones deben tener hasta 500 caracteres.")
     return {
         "burger_id": burger.pk,
         "qty": quantity(data.get("qty")),
-        "aderezos": [a.pk for a in aderezos],
-        "extras": [e.pk for e in extras],
+        "aderezos": aderezos,
+        "extras": extras,
         "notes": notes.strip(),
     }
 
 
 def summary(session):
     items = []
-    for key, stored in session.get("cart", {}).items():
+    stored_items = session.get("cart", {})
+    catalog = persistence.cart_catalog(stored_items.values())
+    for key, stored in stored_items.items():
         try:
-            data = normalize(stored)
+            data = normalize(stored, catalog)
         except CartError as exc:
             items.append({"id": key, "qty": stored["qty"], "available": False,
                           "error": str(exc), "name": "Producto no disponible"})
             continue
         is_product = data.get("product_type") == "product"
-        burger = persistence.cart_item(data)
-        extras = persistence.cart_extras(data["extras"])
-        price = burger.sale_price + sum(e.sale_price for e in extras)
-        items.append({**data, "product_type": "product" if is_product else "burger", "id": key, "available": True, "name": burger.name,
-                      "aderezo_names": persistence.aderezo_names(data["aderezos"]),
+        product = catalog["products"][data["product_id"]] if is_product else catalog["burgers"][data["burger_id"]]
+        extras = [catalog["extras"][pk] for pk in data["extras"]]
+        price = product.sale_price + sum(e.sale_price for e in extras)
+        items.append({**data, "product_type": "product" if is_product else "burger", "id": key, "available": True, "name": product.name,
+                      "aderezo_names": [catalog["aderezos"][pk].name for pk in data["aderezos"]],
                       "extra_names": [e.name for e in extras],
                       "extra_details": [{"name": e.name, "price": e.sale_price} for e in extras],
                       "unit_price": price, "subtotal": price * data["qty"]})
@@ -80,7 +84,7 @@ def summary(session):
             "suggestions": [{"id": p.pk, "name": p.name, "description": p.description,
                              "category": p.get_category_display(), "price": p.sale_price,
                              "original_price": p.price, "discount_percent": p.discount_percent if p.has_discount else 0,
-                             "photo": p.photo.url if p.photo else ""} for p in suggestions],
+                             "photo": preview_url(p.photo, 256) if p.photo else ""} for p in suggestions],
             "count": sum(i["qty"] for i in items),
             "total": sum(i.get("subtotal", 0) for i in items),
             "can_continue": bool(items) and all(i["available"] for i in items)}

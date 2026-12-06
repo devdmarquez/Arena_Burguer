@@ -21,3 +21,10 @@ body:has(.order-dialog[open]){overflow:hidden}
 @media(max-width:600px){.orders{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.order-tile{padding:12px;gap:8px;min-height:205px}.tile-top{align-items:start;flex-direction:column}.tile-number{font-size:28px}.tile-status{font-size:15px}.tile-bottom{align-items:start;flex-direction:column;gap:4px}.tile-payment{font-size:10px}.board-controls{width:100%}.order-dialog .card{padding:20px}}
 @media(max-width:350px){.orders{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.order-tile{transition:none}.order-tile:hover{transform:none}}
+
+.board-filters > summary { display: none; }
+@media (max-width: 639px) {
+  .board-filters { margin: 12px 0; border-bottom: 1px solid var(--line); }
+  .board-filters > summary { display: list-item; color: var(--muted); min-height: 44px; }
+  .board-filters .filters { margin-top: 4px; }
+}
